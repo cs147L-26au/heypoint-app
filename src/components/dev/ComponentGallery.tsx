@@ -3,6 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { ActionButton } from "../ActionButton";
+import { TrashButton } from "../TrashButton";
 import { spacing } from "../../theme";
 import { Label, Section, wrap } from "./DevSection";
 
@@ -30,6 +31,14 @@ export function ComponentGallery() {
           <ActionButton label="Collect" variant="collect" size="sm" disabled onPress={tap("disabled")} />
         </View>
         <Label>md 118×36 · sm 84×24 · last row disabled</Label>
+      </Section>
+
+      <Section title="TrashButton">
+        <View style={[wrap, { alignItems: "center" }]}>
+          <TrashButton size="sm" onPress={tap("trash sm")} />
+          <TrashButton size="md" onPress={tap("trash md")} />
+        </View>
+        <Label>sm 32 (view card) · md 44 (inventory detail)</Label>
       </Section>
     </View>
   );
