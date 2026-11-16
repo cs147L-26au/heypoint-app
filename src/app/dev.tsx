@@ -13,6 +13,7 @@ import NotificationFace from "../../assets/svg/notification-face.svg";
 import Poof from "../../assets/svg/poof.svg";
 import Wordmark from "../../assets/svg/wordmark.svg";
 import WordmarkAlt from "../../assets/svg/wordmark-alt.svg";
+import { ApiTests } from "../components/dev/ApiTests";
 import { ComponentGallery } from "../components/dev/ComponentGallery";
 import { Label, Section, wrap } from "../components/dev/DevSection";
 import { colors, radius, spacing, textStyles } from "../theme";
@@ -44,6 +45,8 @@ export default function DevScreen() {
             <Text style={textStyles.button}>‹ Back</Text>
           </Pressable>
         </Link>
+
+        <ApiTests />
 
         <ComponentGallery />
 
