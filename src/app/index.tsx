@@ -1,5 +1,7 @@
 import { Text, View } from "react-native";
 
+import { colors, textStyles } from "../theme";
+
 export default function HomeScreen() {
   return (
     <View
@@ -7,10 +9,10 @@ export default function HomeScreen() {
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#ffffff",
+        backgroundColor: colors.white,
       }}
     >
-      <Text style={{ color: "#111111" }}>Start building your app!</Text>
+      <Text style={textStyles.heading}>Start building your app!</Text>
     </View>
   );
 }
