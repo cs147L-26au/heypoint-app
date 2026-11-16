@@ -1,0 +1,110 @@
+// All Supabase calls for HeyPoints. Hooks call these; screens never do (see CLAUDE.md).
+// Every function throws an Error with a readable message when something fails.
+import type { HeyPoint, HeyPointRole, NewHeyPoint } from "../../types/heypoint";
+import { MEDIA_BUCKET, supabase } from "../supabase";
+
+function fail(action: string, error: { message: string } | null | undefined): never {
+  throw new Error(`Couldn't ${action}: ${error?.message ?? "unknown error"}`);
+}
+
+const contentTypes: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  heic: "image/heic",
+  webp: "image/webp",
+};
+
+/** Uploads a local image (e.g. from the image picker) and returns its public URL. */
+export async function uploadImage(localUri: string): Promise<string> {
+  const ext = localUri.split("?")[0].split(".").pop()?.toLowerCase() ?? "jpg";
+  const contentType = contentTypes[ext] ?? "image/jpeg";
+  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${contentTypes[ext] ? ext : "jpg"}`;
+
+  let body: ArrayBuffer;
+  try {
+    body = await (await fetch(localUri)).arrayBuffer();
+  } catch (e) {
+    fail("read the image file", e instanceof Error ? e : null);
+  }
+
+  const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, body, { contentType });
+  if (error) fail("upload the image", error);
+
+  return supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+export async function createHeyPoint(input: NewHeyPoint): Promise<HeyPoint> {
+  if (!input.text && !input.image_url) {
+    throw new Error("Couldn't create the HeyPoint: add some text or an image");
+  }
+  const { data, error } = await supabase.from("heypoints").insert(input).select().single();
+  if (error) fail("create the HeyPoint", error);
+  return data as HeyPoint;
+}
+
+/** HeyPoints sent to this user that they haven't collected yet. */
+export async function fetchUndiscovered(userId: string): Promise<HeyPoint[]> {
+  const { data, error } = await supabase
+    .from("heypoints")
+    .select()
+    .eq("recipient_id", userId)
+    .is("collected_at", null)
+    .eq("hidden_for_recipient", false)
+    .order("created_at", { ascending: false });
+  if (error) fail("load undiscovered HeyPoints", error);
+  return data as HeyPoint[];
+}
+
+/** HeyPoints this user has collected (their inventory). */
+export async function fetchCollected(userId: string): Promise<HeyPoint[]> {
+  const { data, error } = await supabase
+    .from("heypoints")
+    .select()
+    .eq("recipient_id", userId)
+    .not("collected_at", "is", null)
+    .eq("hidden_for_recipient", false)
+    .order("collected_at", { ascending: false });
+  if (error) fail("load collected HeyPoints", error);
+  return data as HeyPoint[];
+}
+
+/** HeyPoints this user sent. */
+export async function fetchCreated(userId: string): Promise<HeyPoint[]> {
+  const { data, error } = await supabase
+    .from("heypoints")
+    .select()
+    .eq("sender_id", userId)
+    .eq("hidden_for_sender", false)
+    .order("created_at", { ascending: false });
+  if (error) fail("load sent HeyPoints", error);
+  return data as HeyPoint[];
+}
+
+/** Marks a HeyPoint as collected. The 30 m distance check happens before calling this. */
+export async function collectHeyPoint(id: string): Promise<HeyPoint> {
+  const { data, error } = await supabase
+    .from("heypoints")
+    .update({ collected_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("collected_at", null)
+    .select()
+    .maybeSingle();
+  if (error) fail("collect the HeyPoint", error);
+  if (!data) throw new Error("Couldn't collect the HeyPoint: it doesn't exist or was already collected");
+  return data as HeyPoint;
+}
+
+/** Hides a HeyPoint for one side only; the other person still sees it. */
+export async function hideHeyPoint(id: string, role: HeyPointRole): Promise<HeyPoint> {
+  const column = role === "sender" ? "hidden_for_sender" : "hidden_for_recipient";
+  const { data, error } = await supabase
+    .from("heypoints")
+    .update({ [column]: true })
+    .eq("id", id)
+    .select()
+    .maybeSingle();
+  if (error) fail("hide the HeyPoint", error);
+  if (!data) throw new Error("Couldn't hide the HeyPoint: it doesn't exist");
+  return data as HeyPoint;
+}

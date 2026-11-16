@@ -1,0 +1,74 @@
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+
+import { colors, radius, spacing, textStyles } from "../theme";
+
+export type ActionButtonVariant = "delete" | "send" | "collect";
+export type ActionButtonSize = "md" | "sm";
+
+type Props = {
+  label: string;
+  onPress: () => void;
+  variant: ActionButtonVariant;
+  size?: ActionButtonSize;
+  disabled?: boolean;
+};
+
+// Figma: Delete / Send on the compose card (163:1903), Collect on the view card (156:1903).
+const variants = {
+  delete: { fill: colors.pink, border: colors.pinkBorder, icon: "delete", iconSide: "left" },
+  send: { fill: colors.yellow, border: colors.yellowBorder, icon: "arrow-right", iconSide: "right" },
+  collect: { fill: colors.yellow, border: colors.yellowBorder, icon: null, iconSide: null },
+} as const;
+
+const sizes = {
+  md: { width: 118, height: 36, borderWidth: 2, icon: 18, text: textStyles.button },
+  sm: { width: 84, height: 24, borderWidth: 1, icon: 14, text: textStyles.label },
+} as const;
+
+export function ActionButton({ label, onPress, variant, size = "md", disabled = false }: Props) {
+  const v = variants[variant];
+  const s = sizes[size];
+  const icon = v.icon ? <MaterialIcons name={v.icon} size={s.icon} color={colors.ink} /> : null;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      style={({ pressed }) => [
+        styles.base,
+        {
+          width: s.width,
+          height: s.height,
+          borderWidth: s.borderWidth,
+          backgroundColor: v.fill,
+          borderColor: v.border,
+        },
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}
+    >
+      <View style={styles.row}>
+        {v.iconSide === "left" && icon}
+        <Text style={s.text} numberOfLines={1}>
+          {label}
+        </Text>
+        {v.iconSide === "right" && icon}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: {
+    borderRadius: radius.button,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: spacing.sm,
+  },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  pressed: { opacity: 0.7, transform: [{ scale: 0.97 }] },
+  disabled: { opacity: 0.4 },
+});

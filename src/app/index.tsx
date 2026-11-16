@@ -1,4 +1,7 @@
-import { Text, View } from "react-native";
+import { Link } from "expo-router";
+import { Pressable, Text, View } from "react-native";
+
+import { colors, spacing, textStyles } from "../theme";
 
 export default function HomeScreen() {
   return (
@@ -7,10 +10,19 @@ export default function HomeScreen() {
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#ffffff",
+        backgroundColor: colors.white,
+        gap: spacing.lg,
       }}
     >
-      <Text style={{ color: "#111111" }}>Start building your app!</Text>
+      <Text style={textStyles.heading}>Start building your app!</Text>
+      {/* Development only: hidden in preview and production builds. */}
+      {__DEV__ ? (
+        <Link href="/dev" asChild>
+          <Pressable>
+            <Text style={[textStyles.button, { color: colors.blue }]}>Dev screen</Text>
+          </Pressable>
+        </Link>
+      ) : null}
     </View>
   );
 }
