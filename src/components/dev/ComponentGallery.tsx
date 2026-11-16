@@ -1,13 +1,17 @@
 // TEMPORARY: every shared component and variant, shown on the dev screen.
 import { useState } from "react";
-import { View } from "react-native";
+import { Image, View } from "react-native";
 
 import { ActionButton } from "../ActionButton";
 import { DragDropBanner } from "../DragDropBanner";
 import { InventoryChip } from "../InventoryChip";
+import { InventoryTile } from "../InventoryTile";
 import { TrashButton } from "../TrashButton";
 import { colors, spacing } from "../../theme";
 import { Label, Section, wrap } from "./DevSection";
+
+// A local asset as a stand-in photo, so the gallery works offline.
+const sampleUri = Image.resolveAssetSource(require("../../../assets/icon.png"))?.uri;
 
 export function ComponentGallery() {
   const [lastTap, setLastTap] = useState("nothing yet");
@@ -56,6 +60,14 @@ export function ComponentGallery() {
           </View>
         </View>
         <Label>98×50, flush with the right screen edge</Label>
+      </Section>
+
+      <Section title="InventoryTile">
+        <View style={[wrap, { backgroundColor: colors.cyan, padding: spacing.lg }]}>
+          <InventoryTile />
+          <InventoryTile imageUri={sampleUri} onPress={tap("tile with image")} />
+        </View>
+        <Label>90×85 · empty, and with an image (a sample local asset)</Label>
       </Section>
     </View>
   );
