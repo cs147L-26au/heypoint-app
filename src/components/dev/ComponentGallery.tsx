@@ -4,8 +4,9 @@ import { View } from "react-native";
 
 import { ActionButton } from "../ActionButton";
 import { DragDropBanner } from "../DragDropBanner";
+import { InventoryChip } from "../InventoryChip";
 import { TrashButton } from "../TrashButton";
-import { spacing } from "../../theme";
+import { colors, spacing } from "../../theme";
 import { Label, Section, wrap } from "./DevSection";
 
 export function ComponentGallery() {
@@ -46,6 +47,15 @@ export function ComponentGallery() {
         <DragDropBanner text="Drag and Drop" />
         <DragDropBanner text="Drop it on the map" />
         <Label>min width 248 · grows with longer text</Label>
+      </Section>
+
+      <Section title="InventoryChip">
+        <View style={{ backgroundColor: colors.cream, height: 70, justifyContent: "center", marginRight: -spacing.xl }}>
+          <View style={{ position: "absolute", right: 0 }}>
+            <InventoryChip onPress={tap("inventory chip")} />
+          </View>
+        </View>
+        <Label>98×50, flush with the right screen edge</Label>
       </Section>
     </View>
   );
