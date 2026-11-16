@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Image, View } from "react-native";
 
 import { ActionButton } from "../ActionButton";
+import { DomeButton } from "../DomeButton";
 import { DragDropBanner } from "../DragDropBanner";
 import { InventoryChip } from "../InventoryChip";
 import { InventoryTile } from "../InventoryTile";
@@ -68,6 +69,15 @@ export function ComponentGallery() {
           <InventoryTile imageUri={sampleUri} onPress={tap("tile with image")} />
         </View>
         <Label>90×85 · empty, and with an image (a sample local asset)</Label>
+      </Section>
+
+      <Section title="DomeButton">
+        {(["add", "confirm"] as const).map((variant) => (
+          <View key={variant} style={{ height: 200, backgroundColor: colors.cream, overflow: "hidden" }}>
+            <DomeButton variant={variant} onPress={tap(`dome ${variant}`)} />
+          </View>
+        ))}
+        <Label>add · confirm — 225 wide, flat on the bottom edge of its container</Label>
       </Section>
     </View>
   );
