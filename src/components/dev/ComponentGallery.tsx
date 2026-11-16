@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Image, Text, View } from "react-native";
 
 import { ActionButton } from "../ActionButton";
+import { BackButton } from "../BackButton";
 import { DomeButton } from "../DomeButton";
 import { DragDropBanner } from "../DragDropBanner";
 import { HeyPointCard } from "../HeyPointCard";
@@ -56,6 +57,13 @@ export function ComponentGallery() {
           <TrashButton size="md" onPress={tap("trash md")} />
         </View>
         <Label>sm 32 (view card) · md 44 (inventory detail)</Label>
+      </Section>
+
+      <Section title="BackButton">
+        <View style={[wrap, { backgroundColor: colors.cyan, padding: spacing.lg }]}>
+          <BackButton onPress={tap("back")} />
+        </View>
+        <Label>60×60, inventory grid and detail (163:1899, 163:1907)</Label>
       </Section>
 
       <Section title="DragDropBanner">

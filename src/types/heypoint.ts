@@ -40,3 +40,20 @@ export type NewHeyPoint = Pick<HeyPoint, "sender_id" | "recipient_id" | "lat" | 
 
 /** Which side of a HeyPoint the current user is on, for hiding it. */
 export type HeyPointRole = "sender" | "recipient";
+
+/** The three lists the app shows, from the current user's point of view. */
+export type HeyPointList = "undiscovered" | "collected" | "created";
+
+/** What useHeyPoints returns (Sprint 2). useMockHeyPoints returns the same shape. */
+export type UseHeyPointsResult = {
+  /** Sent to me, not collected yet (pins on the map). */
+  undiscovered: HeyPoint[];
+  /** Sent to me and collected (my inventory). */
+  collected: HeyPoint[];
+  /** Sent by me. */
+  created: HeyPoint[];
+  collectHeyPoint: (id: string) => Promise<void>;
+  /** Removes it from that list for me only; the other person still has it. */
+  deleteHeyPoint: (id: string, list: HeyPointList) => Promise<void>;
+  createHeyPoint: (input: NewHeyPoint) => Promise<HeyPoint>;
+};

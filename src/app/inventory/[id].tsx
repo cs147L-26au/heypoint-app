@@ -8,7 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { BackButton } from "../../components/BackButton";
 import { HeyPointCard } from "../../components/HeyPointCard";
 import { TrashButton } from "../../components/TrashButton";
-import { removeMockHeyPoint, useMockHeyPoint } from "../../hooks/useMockHeyPoints";
+import { useMockHeyPoints } from "../../hooks/useMockHeyPoints";
 import { mockUserName } from "../../lib/mockHeyPoints";
 import { colors, radius, spacing, textStyles } from "../../theme";
 
@@ -21,11 +21,12 @@ function backToGrid() {
 
 export default function InventoryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const heypoint = useMockHeyPoint(id);
+  const { collected, deleteHeyPoint } = useMockHeyPoints();
+  const heypoint = collected.find((h) => h.id === id);
 
   const trash = () => {
     backToGrid();
-    removeMockHeyPoint(id);
+    deleteHeyPoint(id, "collected");
   };
 
   return (
@@ -73,7 +74,7 @@ const styles = StyleSheet.create({
     width: CONTENT_WIDTH,
     height: 125,
     alignSelf: "center",
-    borderRadius: radius.button,
+    borderRadius: radius.sm,
     overflow: "hidden",
     backgroundColor: colors.placeholder,
   },
@@ -93,7 +94,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: spacing.xxl,
     paddingVertical: spacing.lg,
-    borderRadius: radius.button,
+    borderRadius: radius.sm,
     backgroundColor: colors.white,
   },
   reply: {

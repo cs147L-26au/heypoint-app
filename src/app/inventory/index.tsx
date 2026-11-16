@@ -8,7 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import InventoryBox from "../../../assets/svg/icon-inventory-box.svg";
 import { BackButton } from "../../components/BackButton";
 import { InventoryTile } from "../../components/InventoryTile";
-import { useMockCollected } from "../../hooks/useMockHeyPoints";
+import { useMockHeyPoints } from "../../hooks/useMockHeyPoints";
 import { mockUserName } from "../../lib/mockHeyPoints";
 import { colors, fontSize, radius, spacing, textStyles } from "../../theme";
 
@@ -29,7 +29,7 @@ function FilterChip({ icon, label }: { icon: "person-outline" | "calendar-today"
 }
 
 export default function InventoryScreen() {
-  const collected = useMockCollected();
+  const { collected } = useMockHeyPoints();
   const [query, setQuery] = useState("");
 
   const q = query.trim().toLowerCase();
@@ -94,7 +94,7 @@ export default function InventoryScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.cyan },
-  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.xxl },
+  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.xxxl },
   headerRow: { flexDirection: "row", alignItems: "center", gap: spacing.xl },
   header: {
     flex: 1,
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.lg,
-    borderRadius: radius.button,
+    borderRadius: radius.sm,
     backgroundColor: colors.white,
   },
   filters: { gap: spacing.xl },

@@ -7,7 +7,7 @@ import { Image, StyleSheet, Text, View } from "react-native";
 import { ActionButton } from "../../components/ActionButton";
 import { HeyPointCard } from "../../components/HeyPointCard";
 import { TrashButton } from "../../components/TrashButton";
-import { useMockHeyPoint } from "../../hooks/useMockHeyPoints";
+import { useMockHeyPoints } from "../../hooks/useMockHeyPoints";
 import { mockUserName } from "../../lib/mockHeyPoints";
 import { colors, radius, spacing, textStyles } from "../../theme";
 
@@ -21,7 +21,8 @@ function close() {
 
 export default function HeyPointScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const heypoint = useMockHeyPoint(id);
+  const { undiscovered } = useMockHeyPoints();
+  const heypoint = undiscovered.find((h) => h.id === id);
 
   return (
     // TODO(map): drop this cyan backdrop once the map is behind this modal, so the map shows through.
@@ -72,7 +73,7 @@ const styles = StyleSheet.create({
     width: CONTENT_WIDTH,
     height: 104,
     alignSelf: "center",
-    borderRadius: radius.button,
+    borderRadius: radius.sm,
     overflow: "hidden",
     backgroundColor: colors.placeholder,
   },
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: spacing.xxl,
     paddingVertical: spacing.lg,
-    borderRadius: radius.button,
+    borderRadius: radius.sm,
     backgroundColor: colors.white,
   },
   // Overlaps the box's bottom edge and sticks out past its right edge, as in Figma.

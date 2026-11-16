@@ -1,10 +1,13 @@
-// Shared mock HeyPoint state for the static screens (Stage 4). No Supabase calls.
-// One module-level list, so a delete on one screen shows up on every screen.
-// Replace with useHeyPoints (backed by src/lib/api) when the screens go live.
+// Mock HeyPoints for the static screens. No Supabase calls.
+// Sprint 2 replaces this hook with useHeyPoints from HeyPointsContext, which returns the
+// same shape (UseHeyPointsResult in src/types/heypoint.ts), so screens only change the import.
+//
+// One module-level list backs every screen, so a change on one screen shows up on the others.
+// It resets when the app reloads.
 import { useSyncExternalStore } from "react";
 
 import { MOCK_CURRENT_USER_ID, mockHeyPoints } from "../lib/mockHeyPoints";
-import type { HeyPoint } from "../types/heypoint";
+import type { HeyPoint, HeyPointList, NewHeyPoint, UseHeyPointsResult } from "../types/heypoint";
 
 let list: HeyPoint[] = mockHeyPoints;
 const listeners = new Set<() => void>();
@@ -14,27 +17,49 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-function setList(next: HeyPoint[]) {
-  list = next;
+function update(change: (current: HeyPoint[]) => HeyPoint[]) {
+  list = change(list);
   listeners.forEach((l) => l());
 }
 
-export function useMockHeyPoints(): HeyPoint[] {
-  return useSyncExternalStore(subscribe, () => list);
+const me = MOCK_CURRENT_USER_ID;
+const newestFirst = (key: "created_at" | "collected_at") => (a: HeyPoint, b: HeyPoint) =>
+  (b[key] ?? "").localeCompare(a[key] ?? "");
+
+async function collectHeyPoint(id: string) {
+  const now = new Date().toISOString();
+  update((all) => all.map((h) => (h.id === id && !h.collected_at ? { ...h, collected_at: now } : h)));
 }
 
-export function useMockHeyPoint(id: string | undefined): HeyPoint | undefined {
-  return useMockHeyPoints().find((h) => h.id === id);
+/** Same as the API: hides it for my side only (sender for "created", recipient otherwise). No confirm. */
+async function deleteHeyPoint(id: string, from: HeyPointList) {
+  const flag = from === "created" ? "hidden_for_sender" : "hidden_for_recipient";
+  update((all) => all.map((h) => (h.id === id ? { ...h, [flag]: true } : h)));
 }
 
-/** HeyPoints the current user has collected (their inventory), newest first. */
-export function useMockCollected(): HeyPoint[] {
-  return useMockHeyPoints()
-    .filter((h) => h.recipient_id === MOCK_CURRENT_USER_ID && h.collected_at && !h.hidden_for_recipient)
-    .sort((a, b) => (b.collected_at ?? "").localeCompare(a.collected_at ?? ""));
+async function createHeyPoint(input: NewHeyPoint): Promise<HeyPoint> {
+  const heypoint: HeyPoint = {
+    ...input,
+    id: `mock-hp-${Date.now()}`,
+    created_at: new Date().toISOString(),
+    collected_at: null,
+    hidden_for_sender: false,
+    hidden_for_recipient: false,
+  };
+  update((all) => [heypoint, ...all]);
+  return heypoint;
 }
 
-/** Removes a HeyPoint from the mock list right away (trash has no confirm, per CLAUDE.md). */
-export function removeMockHeyPoint(id: string) {
-  setList(list.filter((h) => h.id !== id));
+export function useMockHeyPoints(): UseHeyPointsResult {
+  const all = useSyncExternalStore(subscribe, () => list);
+
+  const toMe = all.filter((h) => h.recipient_id === me && !h.hidden_for_recipient);
+  return {
+    undiscovered: toMe.filter((h) => !h.collected_at).sort(newestFirst("created_at")),
+    collected: toMe.filter((h) => h.collected_at).sort(newestFirst("collected_at")),
+    created: all.filter((h) => h.sender_id === me && !h.hidden_for_sender).sort(newestFirst("created_at")),
+    collectHeyPoint,
+    deleteHeyPoint,
+    createHeyPoint,
+  };
 }

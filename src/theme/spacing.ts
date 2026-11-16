@@ -6,6 +6,7 @@ export const spacing = {
   lg: 16,
   xl: 24,
   xxl: 32,
+  xxxl: 48, // large section gaps, e.g. the inventory grid
 } as const;
 
 /**
@@ -13,6 +14,7 @@ export const spacing = {
  * Source: Component Library (17:54) and the Med-Fi screens.
  */
 export const radius = {
+  sm: 8, // photos and message boxes inside cards, inventory header
   card: 25, // compose and view cards
   tile: 20, // inventory tiles
   pill: 20, // Reply field, search bar, filter chips
