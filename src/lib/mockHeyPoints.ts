@@ -1,28 +1,19 @@
 // Mock HeyPoints near Stanford, for building screens before the API is wired up.
-// The current user is Derrick. IDs are placeholders, not real Supabase rows.
+// People are the real test users from src/lib/testUsers.ts, seen from CURRENT_USER's side,
+// so mock and Supabase data agree on who "me" is. HeyPoint IDs are still placeholders.
 import { Image } from "react-native";
 
 import type { HeyPoint } from "../types/heypoint";
+import { CURRENT_USER, OTHER_USERS, TEST_USERS } from "./testUsers";
 
-export const MOCK_USER_IDS = {
-  lisa: "mock-lisa",
-  yinlin: "mock-yinlin",
-  derrick: "mock-derrick",
-} as const;
-
-export const MOCK_CURRENT_USER_ID = MOCK_USER_IDS.derrick;
-
-const MOCK_NAMES: Record<string, string> = {
-  [MOCK_USER_IDS.lisa]: "Lisa",
-  [MOCK_USER_IDS.yinlin]: "Yinlin",
-  [MOCK_USER_IDS.derrick]: "Derrick",
-};
-
+/** Display name for a user ID (any test user), e.g. for "From: name". */
 export function mockUserName(id: string): string {
-  return MOCK_NAMES[id] ?? "Someone";
+  return Object.values(TEST_USERS).find((u) => u.id === id)?.display_name ?? "Someone";
 }
 
-const { lisa, yinlin, derrick } = MOCK_USER_IDS;
+// With CURRENT_USER = Derrick: friendA is Lisa and friendB is Yinlin.
+const me = CURRENT_USER.id;
+const [friendA, friendB] = OTHER_USERS.map((u) => u.id);
 
 // The two photos from the Figma frames, as local image URIs.
 const photo = (source: number) => Image.resolveAssetSource(source)?.uri ?? null;
@@ -36,8 +27,8 @@ export const mockHeyPoints: HeyPoint[] = [
   {
     ...base,
     id: "mock-hp-1",
-    sender_id: lisa,
-    recipient_id: derrick,
+    sender_id: friendA,
+    recipient_id: me,
     lat: 37.4291,
     lng: -122.1671, // Lathrop Library
     text: "Studying at Lathrop",
@@ -48,8 +39,8 @@ export const mockHeyPoints: HeyPoint[] = [
   {
     ...base,
     id: "mock-hp-2",
-    sender_id: yinlin,
-    recipient_id: derrick,
+    sender_id: friendB,
+    recipient_id: me,
     lat: 37.4275,
     lng: -122.1697, // Main Quad
     text: "Look at this squirrel I saw over here",
@@ -61,8 +52,8 @@ export const mockHeyPoints: HeyPoint[] = [
   {
     ...base,
     id: "mock-hp-3",
-    sender_id: lisa,
-    recipient_id: derrick,
+    sender_id: friendA,
+    recipient_id: me,
     lat: 37.4243,
     lng: -122.171, // Tresidder Union
     text: "Me when I hear there's matcha",
@@ -73,8 +64,8 @@ export const mockHeyPoints: HeyPoint[] = [
   {
     ...base,
     id: "mock-hp-4",
-    sender_id: yinlin,
-    recipient_id: derrick,
+    sender_id: friendB,
+    recipient_id: me,
     lat: 37.4277,
     lng: -122.1663, // Hoover Tower
     text: "Missing you!",
@@ -86,8 +77,8 @@ export const mockHeyPoints: HeyPoint[] = [
   {
     ...base,
     id: "mock-hp-5",
-    sender_id: derrick,
-    recipient_id: lisa,
+    sender_id: me,
+    recipient_id: friendA,
     lat: 37.4295,
     lng: -122.1694, // The Oval
     text: "Picnic spot for Friday",

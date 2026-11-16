@@ -6,7 +6,8 @@
 // It resets when the app reloads.
 import { useSyncExternalStore } from "react";
 
-import { MOCK_CURRENT_USER_ID, mockHeyPoints } from "../lib/mockHeyPoints";
+import { mockHeyPoints } from "../lib/mockHeyPoints";
+import { CURRENT_USER } from "../lib/testUsers";
 import type { HeyPoint, HeyPointList, NewHeyPoint, UseHeyPointsResult } from "../types/heypoint";
 
 let list: HeyPoint[] = mockHeyPoints;
@@ -22,7 +23,7 @@ function update(change: (current: HeyPoint[]) => HeyPoint[]) {
   listeners.forEach((l) => l());
 }
 
-const me = MOCK_CURRENT_USER_ID;
+const me = CURRENT_USER.id;
 const newestFirst = (key: "created_at" | "collected_at") => (a: HeyPoint, b: HeyPoint) =>
   (b[key] ?? "").localeCompare(a[key] ?? "");
 
