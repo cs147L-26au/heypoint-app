@@ -1,18 +1,28 @@
 // TEMPORARY: every shared component and variant, shown on the dev screen.
 import { useState } from "react";
-import { Image, View } from "react-native";
+import { Image, Text, View } from "react-native";
 
 import { ActionButton } from "../ActionButton";
 import { DomeButton } from "../DomeButton";
 import { DragDropBanner } from "../DragDropBanner";
+import { HeyPointCard } from "../HeyPointCard";
 import { InventoryChip } from "../InventoryChip";
 import { InventoryTile } from "../InventoryTile";
 import { TrashButton } from "../TrashButton";
-import { colors, spacing } from "../../theme";
+import { colors, radius, spacing, textStyles } from "../../theme";
 import { Label, Section, wrap } from "./DevSection";
 
 // A local asset as a stand-in photo, so the gallery works offline.
 const sampleUri = Image.resolveAssetSource(require("../../../assets/icon.png"))?.uri;
+
+// Stand-in card content (the real image and text boxes are built with the screens).
+function SampleBox({ text }: { text: string }) {
+  return (
+    <View style={{ height: 90, borderRadius: radius.button, backgroundColor: colors.white, justifyContent: "center", alignItems: "center" }}>
+      <Text style={textStyles.label}>{text}</Text>
+    </View>
+  );
+}
 
 export function ComponentGallery() {
   const [lastTap, setLastTap] = useState("nothing yet");
@@ -78,6 +88,34 @@ export function ComponentGallery() {
           </View>
         ))}
         <Label>add · confirm — 225 wide, flat on the bottom edge of its container</Label>
+      </Section>
+
+      <Section title="HeyPointCard">
+        <View style={{ width: 296, alignSelf: "center", gap: spacing.xxl }}>
+          <HeyPointCard tab="sendTo" name="Lisa" onTabPress={tap("tab sendTo")}>
+            <SampleBox text="Add Image" />
+            <SampleBox text="Add Text" />
+            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+              <ActionButton label="Delete" variant="delete" onPress={tap("card delete")} />
+              <ActionButton label="Send" variant="send" onPress={tap("card send")} />
+            </View>
+          </HeyPointCard>
+          <HeyPointCard
+            tab="exit"
+            onTabPress={tap("tab exit")}
+            topRight={<TrashButton onPress={tap("card trash")} />}
+          >
+            <SampleBox text="Photo" />
+            <SampleBox text="Studying at Lathrop" />
+            <View style={{ alignSelf: "flex-end" }}>
+              <ActionButton label="Collect" variant="collect" size="sm" onPress={tap("card collect")} />
+            </View>
+          </HeyPointCard>
+          <HeyPointCard tab="from" name="Yinlin">
+            <SampleBox text="From tab, no topRight, tab not tappable" />
+          </HeyPointCard>
+        </View>
+        <Label>tabs: sendTo · exit (+ TrashButton topRight) · from</Label>
       </Section>
     </View>
   );
