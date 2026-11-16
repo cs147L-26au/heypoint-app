@@ -1,6 +1,6 @@
-import { Text, View } from "react-native";
+import { Link } from "expo-router";
+import { Pressable, Text, View } from "react-native";
 
-import InventoryBox from "../../assets/svg/icon-inventory-box.svg";
 import { colors, spacing, textStyles } from "../theme";
 
 export default function HomeScreen() {
@@ -15,7 +15,11 @@ export default function HomeScreen() {
       }}
     >
       <Text style={textStyles.heading}>Start building your app!</Text>
-      <InventoryBox width={48} height={48} />
+      <Link href="/dev" asChild>
+        <Pressable>
+          <Text style={[textStyles.button, { color: colors.blue }]}>Dev screen</Text>
+        </Pressable>
+      </Link>
     </View>
   );
 }
