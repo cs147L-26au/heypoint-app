@@ -1,5 +1,5 @@
 // TEMPORARY dev screen: shows every theme token and asset. Delete before shipping.
-import type { FC, ReactNode } from "react";
+import type { FC } from "react";
 import { Link } from "expo-router";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import type { ImageSourcePropType } from "react-native";
@@ -13,7 +13,9 @@ import NotificationFace from "../../assets/svg/notification-face.svg";
 import Poof from "../../assets/svg/poof.svg";
 import Wordmark from "../../assets/svg/wordmark.svg";
 import WordmarkAlt from "../../assets/svg/wordmark-alt.svg";
-import { colors, fontSize, radius, spacing, textStyles } from "../theme";
+import { ComponentGallery } from "../components/dev/ComponentGallery";
+import { Label, Section, wrap } from "../components/dev/DevSection";
+import { colors, radius, spacing, textStyles } from "../theme";
 import type { ColorName } from "../theme";
 
 // width/height are each file's own size, used to keep the aspect ratio.
@@ -33,21 +35,6 @@ const pins: { file: string; source: ImageSourcePropType }[] = [
   { file: "marker-created.png", source: require("../../assets/markers/marker-created.png") },
 ];
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={{ gap: spacing.md }}>
-      <Text style={textStyles.heading}>{title}</Text>
-      {children}
-    </View>
-  );
-}
-
-function Label({ children }: { children: ReactNode }) {
-  return <Text style={[textStyles.message, { fontSize: fontSize.sm }]}>{children}</Text>;
-}
-
-const wrap = { flexDirection: "row", flexWrap: "wrap", gap: spacing.lg } as const;
-
 export default function DevScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }}>
@@ -57,6 +44,8 @@ export default function DevScreen() {
             <Text style={textStyles.button}>‹ Back</Text>
           </Pressable>
         </Link>
+
+        <ComponentGallery />
 
         <Section title="Colors">
           <View style={wrap}>

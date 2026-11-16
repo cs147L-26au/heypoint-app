@@ -1,0 +1,36 @@
+// TEMPORARY: every shared component and variant, shown on the dev screen.
+import { useState } from "react";
+import { View } from "react-native";
+
+import { ActionButton } from "../ActionButton";
+import { spacing } from "../../theme";
+import { Label, Section, wrap } from "./DevSection";
+
+export function ComponentGallery() {
+  const [lastTap, setLastTap] = useState("nothing yet");
+  const tap = (what: string) => () => setLastTap(what);
+
+  return (
+    <View style={{ gap: spacing.xxl }}>
+      <Label>Last tap: {lastTap}</Label>
+
+      <Section title="ActionButton">
+        <View style={wrap}>
+          <ActionButton label="Delete" variant="delete" onPress={tap("delete md")} />
+          <ActionButton label="Send" variant="send" onPress={tap("send md")} />
+          <ActionButton label="Collect" variant="collect" onPress={tap("collect md")} />
+        </View>
+        <View style={wrap}>
+          <ActionButton label="Delete" variant="delete" size="sm" onPress={tap("delete sm")} />
+          <ActionButton label="Send" variant="send" size="sm" onPress={tap("send sm")} />
+          <ActionButton label="Collect" variant="collect" size="sm" onPress={tap("collect sm")} />
+        </View>
+        <View style={wrap}>
+          <ActionButton label="Send" variant="send" disabled onPress={tap("disabled")} />
+          <ActionButton label="Collect" variant="collect" size="sm" disabled onPress={tap("disabled")} />
+        </View>
+        <Label>md 118×36 · sm 84×24 · last row disabled</Label>
+      </Section>
+    </View>
+  );
+}
