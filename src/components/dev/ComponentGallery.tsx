@@ -111,11 +111,8 @@ export function ComponentGallery() {
               <ActionButton label="Collect" variant="collect" size="sm" onPress={tap("card collect")} />
             </View>
           </HeyPointCard>
-          <HeyPointCard tab="from" name="Yinlin">
-            <SampleBox text="From tab, no topRight, tab not tappable" />
-          </HeyPointCard>
         </View>
-        <Label>tabs: sendTo · exit (+ TrashButton topRight) · from</Label>
+        <Label>tabs: sendTo · exit (+ TrashButton topRight)</Label>
       </Section>
     </View>
   );

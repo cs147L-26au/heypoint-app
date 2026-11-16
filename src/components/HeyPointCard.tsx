@@ -4,11 +4,11 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, spacing, textStyles } from "../theme";
 
-export type HeyPointCardTab = "sendTo" | "exit" | "from";
+export type HeyPointCardTab = "sendTo" | "exit";
 
 type Props = {
   tab: HeyPointCardTab;
-  /** Friend's name, shown on the sendTo and from tabs. */
+  /** Friend's name, shown on the sendTo tab. (The view card shows "From: name" inside the card.) */
   name?: string;
   onTabPress?: () => void;
   /** Sits across the card's top edge on the right, e.g. a TrashButton. */
@@ -25,7 +25,6 @@ const TAB_TUCK = spacing.lg; // hidden behind the card, so the tab's bottom corn
 const tabs = {
   sendTo: { icon: "person-outline", text: (name?: string) => `Send To: ${name ?? ""}` },
   exit: { icon: "arrow-left", text: () => "Exit" },
-  from: { icon: "person-outline", text: (name?: string) => `From: ${name ?? ""}` },
 } as const;
 
 export function HeyPointCard({ tab, name, onTabPress, topRight, children }: Props) {
