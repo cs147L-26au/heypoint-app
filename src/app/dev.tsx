@@ -1,6 +1,6 @@
 // TEMPORARY dev screen: shows every theme token and asset. Delete before shipping.
 import type { FC } from "react";
-import { Link } from "expo-router";
+import { Link, Redirect } from "expo-router";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import type { ImageSourcePropType } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -37,6 +37,9 @@ const pins: { file: string; source: ImageSourcePropType }[] = [
 ];
 
 export default function DevScreen() {
+  // Development only: in preview and production builds, /dev goes straight to the home screen.
+  if (!__DEV__) return <Redirect href="/" />;
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }}>
       <ScrollView contentContainerStyle={{ padding: spacing.xl, gap: spacing.xxl }}>

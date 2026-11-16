@@ -15,11 +15,14 @@ export default function HomeScreen() {
       }}
     >
       <Text style={textStyles.heading}>Start building your app!</Text>
-      <Link href="/dev" asChild>
-        <Pressable>
-          <Text style={[textStyles.button, { color: colors.blue }]}>Dev screen</Text>
-        </Pressable>
-      </Link>
+      {/* Development only: hidden in preview and production builds. */}
+      {__DEV__ ? (
+        <Link href="/dev" asChild>
+          <Pressable>
+            <Text style={[textStyles.button, { color: colors.blue }]}>Dev screen</Text>
+          </Pressable>
+        </Link>
+      ) : null}
     </View>
   );
 }
