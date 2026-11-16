@@ -1,12 +1,108 @@
-// Placeholder: inventory detail (Figma 163:1907). Built in Stage 4 part 3.
-import { Text, View } from "react-native";
+// Inventory detail (Figma 163:1907): one collected HeyPoint, with trash.
+// Trash removes it right away with no confirm (CLAUDE.md) and returns to the grid (163:1908).
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { router, useLocalSearchParams } from "expo-router";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { colors, textStyles } from "../../theme";
+import { BackButton } from "../../components/BackButton";
+import { HeyPointCard } from "../../components/HeyPointCard";
+import { TrashButton } from "../../components/TrashButton";
+import { removeMockHeyPoint, useMockHeyPoint } from "../../hooks/useMockHeyPoints";
+import { mockUserName } from "../../lib/mockHeyPoints";
+import { colors, radius, spacing, textStyles } from "../../theme";
+
+const CONTENT_WIDTH = 246; // photo and message box, centered in the card
+
+function backToGrid() {
+  if (router.canGoBack()) router.back();
+  else router.replace("/inventory");
+}
 
 export default function InventoryDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const heypoint = useMockHeyPoint(id);
+
+  const trash = () => {
+    backToGrid();
+    removeMockHeyPoint(id);
+  };
+
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.cyan }}>
-      <Text style={textStyles.heading}>Inventory item</Text>
-    </View>
+    <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <BackButton onPress={backToGrid} />
+
+        {heypoint ? (
+          <HeyPointCard topRight={<TrashButton size="md" onPress={trash} />}>
+            <View style={styles.body}>
+              <View style={styles.photo}>
+                {heypoint.image_url ? (
+                  <Image source={{ uri: heypoint.image_url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                ) : null}
+              </View>
+
+              <View style={styles.fromRow}>
+                <MaterialIcons name="person-outline" size={24} color={colors.ink} />
+                <Text style={textStyles.label}>From: {mockUserName(heypoint.sender_id)}</Text>
+              </View>
+
+              <View style={styles.messageBox}>
+                <Text style={textStyles.message}>{heypoint.text ?? ""}</Text>
+              </View>
+
+              <View style={styles.reply} accessibilityState={{ disabled: true }}>
+                <Text style={textStyles.label}>Reply:</Text>
+              </View>
+            </View>
+          </HeyPointCard>
+        ) : (
+          <Text style={[textStyles.label, styles.missing]}>This HeyPoint isn't in your inventory any more.</Text>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.cyan },
+  // gap: room between the back button and the card, so the trash button clears it (Figma ~89 px)
+  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xxl, gap: 64 },
+  body: { paddingTop: spacing.lg },
+  photo: {
+    width: CONTENT_WIDTH,
+    height: 125,
+    alignSelf: "center",
+    borderRadius: radius.button,
+    overflow: "hidden",
+    backgroundColor: colors.placeholder,
+  },
+  fromRow: {
+    width: CONTENT_WIDTH,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    marginTop: spacing.lg,
+    marginBottom: spacing.xs,
+  },
+  messageBox: {
+    width: CONTENT_WIDTH,
+    minHeight: 142,
+    alignSelf: "center",
+    justifyContent: "center",
+    paddingHorizontal: spacing.xxl,
+    paddingVertical: spacing.lg,
+    borderRadius: radius.button,
+    backgroundColor: colors.white,
+  },
+  reply: {
+    marginTop: spacing.xxl,
+    height: 46,
+    justifyContent: "center",
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+  },
+  missing: { textAlign: "center" },
+});

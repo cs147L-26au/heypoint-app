@@ -7,7 +7,8 @@ import { colors, radius, spacing, textStyles } from "../theme";
 export type HeyPointCardTab = "sendTo" | "exit";
 
 type Props = {
-  tab: HeyPointCardTab;
+  /** Leave out for a card with no tab, as on the inventory detail (163:1907). */
+  tab?: HeyPointCardTab;
   /** Friend's name, shown on the sendTo tab. (The view card shows "From: name" inside the card.) */
   name?: string;
   onTabPress?: () => void;
@@ -28,27 +29,32 @@ const tabs = {
 } as const;
 
 export function HeyPointCard({ tab, name, onTabPress, topRight, children }: Props) {
-  const t = tabs[tab];
+  const t = tab ? tabs[tab] : null;
 
   return (
     <View style={styles.container}>
-      <Pressable
-        onPress={onTabPress}
-        disabled={!onTabPress}
-        accessibilityRole={onTabPress ? "button" : "text"}
-        style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
-      >
-        <View style={styles.tabRow}>
-          <MaterialIcons name={t.icon} size={18} color={colors.ink} />
-          <Text style={textStyles.label} numberOfLines={1}>
-            {t.text(name)}
-          </Text>
-        </View>
-      </Pressable>
+      {t ? (
+        <Pressable
+          onPress={onTabPress}
+          disabled={!onTabPress}
+          accessibilityRole={onTabPress ? "button" : "text"}
+          style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
+        >
+          <View style={styles.tabRow}>
+            <MaterialIcons name={t.icon} size={18} color={colors.ink} />
+            <Text style={textStyles.label} numberOfLines={1}>
+              {t.text(name)}
+            </Text>
+          </View>
+        </Pressable>
+      ) : null}
 
-      <View style={styles.card}>{children}</View>
+      <View style={[styles.card, t && styles.cardBelowTab]}>{children}</View>
 
-      {topRight ? <View style={styles.topRight}>{topRight}</View> : null}
+      {topRight ? (
+        // Zero-height anchor on the card's top edge: its child is centered on that line, whatever its size.
+        <View style={[styles.topRight, { top: t ? TAB_VISIBLE : 0 }]}>{topRight}</View>
+      ) : null}
     </View>
   );
 }
@@ -69,7 +75,6 @@ const styles = StyleSheet.create({
   tabRow: { height: TAB_VISIBLE, flexDirection: "row", alignItems: "center", gap: spacing.xs },
   card: {
     ...outline,
-    marginTop: -TAB_TUCK,
     padding: spacing.lg,
     paddingTop: spacing.xxl,
     gap: spacing.lg,
@@ -77,7 +82,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cyan,
     overflow: "hidden",
   },
-  // Centered on the card's top edge for the 32 px TrashButton.
-  topRight: { position: "absolute", top: TAB_VISIBLE - TAB_TUCK, right: spacing.xl },
+  cardBelowTab: { marginTop: -TAB_TUCK },
+  topRight: { position: "absolute", right: spacing.xl, height: 0, justifyContent: "center" },
   pressed: { opacity: 0.7 },
 });
