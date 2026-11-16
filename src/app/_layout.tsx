@@ -1,5 +1,5 @@
 import { useFonts } from "expo-font";
-import { Slot } from "expo-router";
+import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 
@@ -28,5 +28,17 @@ export default function RootLayout() {
     return null;
   }
 
-  return <Slot />;
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      {/* Cards that Figma shows floating over the map: the screen behind stays visible. */}
+      <Stack.Screen name="heypoint/[id]" options={cardOverMap} />
+      <Stack.Screen name="create/compose" options={cardOverMap} />
+    </Stack>
+  );
 }
+
+const cardOverMap = {
+  presentation: "transparentModal",
+  animation: "fade",
+  contentStyle: { backgroundColor: "transparent" },
+} as const;
