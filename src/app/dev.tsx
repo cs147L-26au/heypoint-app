@@ -46,6 +46,20 @@ export default function DevScreen() {
           </Pressable>
         </Link>
 
+        <Section title="Screens (mock data)">
+          <Link href="/inventory" asChild>
+            <Pressable>
+              <Text style={[textStyles.button, { color: colors.blue }]}>Inventory grid ›</Text>
+            </Pressable>
+          </Link>
+          <Link href={{ pathname: "/heypoint/[id]", params: { id: "mock-hp-1" } }} asChild>
+            <Pressable>
+              <Text style={[textStyles.button, { color: colors.blue }]}>View card: undiscovered from Lisa ›</Text>
+            </Pressable>
+          </Link>
+          <Label>Trash on an inventory item removes it until you reload the app.</Label>
+        </Section>
+
         <ApiTests />
 
         <ComponentGallery />
