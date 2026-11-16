@@ -12,7 +12,13 @@ import { useMockHeyPoints } from "../../hooks/useMockHeyPoints";
 import { mockUserName } from "../../lib/mockHeyPoints";
 import { colors, fontSize, radius, spacing, textStyles } from "../../theme";
 
+const COLUMNS = 3;
 const MIN_SLOTS = 12; // Figma shows a 3 x 4 grid of slots
+
+// Fixed rows of 3, so a wider phone gets bigger gaps instead of a fourth column.
+function toRows<T>(items: T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, i * size + size));
+}
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -36,8 +42,17 @@ export default function InventoryScreen() {
   const shown = q
     ? collected.filter((h) => `${h.text ?? ""} ${mockUserName(h.sender_id)}`.toLowerCase().includes(q))
     : collected;
-  const slots = Math.max(MIN_SLOTS, Math.ceil(shown.length / 3) * 3);
-  const empties = slots - shown.length;
+  const slots = Math.max(MIN_SLOTS, Math.ceil(shown.length / COLUMNS) * COLUMNS);
+  const tiles = [
+    ...shown.map((h) => (
+      <InventoryTile
+        key={h.id}
+        imageUri={h.image_url ?? undefined}
+        onPress={() => router.push({ pathname: "/inventory/[id]", params: { id: h.id } })}
+      />
+    )),
+    ...Array.from({ length: slots - shown.length }, (_, i) => <InventoryTile key={`empty-${i}`} />),
+  ];
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
@@ -76,15 +91,10 @@ export default function InventoryScreen() {
         ) : null}
 
         <View style={styles.grid}>
-          {shown.map((h) => (
-            <InventoryTile
-              key={h.id}
-              imageUri={h.image_url ?? undefined}
-              onPress={() => router.push({ pathname: "/inventory/[id]", params: { id: h.id } })}
-            />
-          ))}
-          {Array.from({ length: empties }, (_, i) => (
-            <InventoryTile key={`empty-${i}`} />
+          {toRows(tiles, COLUMNS).map((row, r) => (
+            <View key={r} style={styles.gridRow}>
+              {row}
+            </View>
           ))}
         </View>
       </ScrollView>
@@ -129,5 +139,6 @@ const styles = StyleSheet.create({
   },
   chipText: { ...textStyles.label, fontSize: fontSize.sm },
   empty: { textAlign: "center", color: colors.ink },
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: spacing.xxl },
+  grid: { gap: spacing.xxl },
+  gridRow: { flexDirection: "row", justifyContent: "space-between" },
 });
