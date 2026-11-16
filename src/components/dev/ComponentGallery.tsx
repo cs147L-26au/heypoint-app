@@ -3,6 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { ActionButton } from "../ActionButton";
+import { DragDropBanner } from "../DragDropBanner";
 import { TrashButton } from "../TrashButton";
 import { spacing } from "../../theme";
 import { Label, Section, wrap } from "./DevSection";
@@ -39,6 +40,12 @@ export function ComponentGallery() {
           <TrashButton size="md" onPress={tap("trash md")} />
         </View>
         <Label>sm 32 (view card) · md 44 (inventory detail)</Label>
+      </Section>
+
+      <Section title="DragDropBanner">
+        <DragDropBanner text="Drag and Drop" />
+        <DragDropBanner text="Drop it on the map" />
+        <Label>min width 248 · grows with longer text</Label>
       </Section>
     </View>
   );
