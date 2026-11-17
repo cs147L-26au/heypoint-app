@@ -1,14 +1,20 @@
 import { Stack, router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import MapView, { type Region } from "react-native-maps";
+import MapView, { type MapPressEvent, type Region } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { DistanceBadge } from "../components/DistanceBadge";
 import { DomeButton } from "../components/DomeButton";
+import { HeyPointMarkers } from "../components/HeyPointMarkers";
 import { InventoryChip } from "../components/InventoryChip";
 import { LocationErrorCard } from "../components/LocationErrorCard";
 import { RecenterButton } from "../components/RecenterButton";
+import { UnlockCircle } from "../components/UnlockCircle";
+import { useBadgeTarget } from "../hooks/useBadgeTarget";
 import { useLocation, type LocationCoords } from "../hooks/useLocation";
+import { useMockHeyPoints } from "../hooks/useMockHeyPoints";
+import { useTestPin } from "../hooks/useTestPin";
 import { MAP_PROVIDER, heypointMapStyle } from "../lib/mapStyle";
 import { colors, radius, spacing, textStyles } from "../theme";
 
@@ -29,6 +35,18 @@ export default function HomeScreen() {
   const [following, setFollowing] = useState(true);
   const followingRef = useRef(following);
   followingRef.current = following;
+
+  const { undiscovered: mockUndiscovered, collected, created } = useMockHeyPoints();
+  const { testPins, addTestPin } = useTestPin();
+  const undiscovered = useMemo(() => [...mockUndiscovered, ...testPins], [mockUndiscovered, testPins]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const badge = useBadgeTarget(coords, selectedId, { undiscovered, collected, created });
+
+  // On iPhone a marker tap also fires the map's onPress, with action "marker-press".
+  const handleMapPress = (e: MapPressEvent) => {
+    if (e.nativeEvent.action === "marker-press") return;
+    setSelectedId(null);
+  };
 
   const goTo = (c: LocationCoords) =>
     mapRef.current?.animateToRegion({ ...MAIN_QUAD, latitude: c.latitude, longitude: c.longitude }, 500);
@@ -77,7 +95,22 @@ export default function HomeScreen() {
         showsCompass={false}
         zoomControlEnabled={false}
         onPanDrag={handlePanDrag}
-      />
+        onPress={handleMapPress}
+      >
+        {coords ? <UnlockCircle coords={coords} /> : null}
+        <HeyPointMarkers
+          undiscovered={undiscovered}
+          collected={collected}
+          created={created}
+          onSelect={setSelectedId}
+        />
+      </MapView>
+
+      {badge && !error ? (
+        <View pointerEvents="none" style={[styles.badgeWrap, { top: insets.top + spacing.sm }]}>
+          <DistanceBadge meters={badge.meters} label={badge.label} />
+        </View>
+      ) : null}
 
       {error ? (
         <View style={[styles.errorWrap, { top: insets.top + spacing.sm }]}>
@@ -87,13 +120,19 @@ export default function HomeScreen() {
 
       {/* Development only: hidden in preview and production builds. */}
       {__DEV__ ? (
-        <Pressable
-          onPress={() => router.push("/dev")}
-          accessibilityRole="link"
-          style={[styles.devLink, { bottom: insets.bottom + spacing.lg }]}
-        >
-          <Text style={textStyles.label}>Dev</Text>
-        </Pressable>
+        <View style={[styles.devRow, { top: insets.top + spacing.xxxl + spacing.xl }]}>
+          <Pressable onPress={() => router.push("/dev")} accessibilityRole="link" style={styles.devLink}>
+            <Text style={textStyles.label}>Dev</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => coords && addTestPin(coords)}
+            disabled={!coords}
+            accessibilityRole="button"
+            style={[styles.devLink, !coords && styles.disabled]}
+          >
+            <Text style={textStyles.label}>Test pin</Text>
+          </Pressable>
+        </View>
       ) : null}
 
       {coords ? (
@@ -114,9 +153,10 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.cyan },
   errorWrap: { position: "absolute", left: spacing.lg, right: spacing.lg },
+  badgeWrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+  devRow: { position: "absolute", left: spacing.lg, alignItems: "flex-start", gap: spacing.sm },
+  disabled: { opacity: 0.5 },
   devLink: {
-    position: "absolute",
-    left: spacing.lg,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
     backgroundColor: colors.white,
