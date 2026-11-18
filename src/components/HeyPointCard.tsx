@@ -12,6 +12,8 @@ type Props = {
   /** Friend's name, shown on the sendTo tab. (The view card shows "From: name" inside the card.) */
   name?: string;
   onTabPress?: () => void;
+  /** Replaces the name after "Send To:", e.g. a text field for typing a recipient. */
+  tabInput?: ReactNode;
   /** Sits across the card's top edge on the right, e.g. a TrashButton. */
   topRight?: ReactNode;
   children: ReactNode;
@@ -28,12 +30,20 @@ const tabs = {
   exit: { icon: "arrow-left", text: () => "Exit" },
 } as const;
 
-export function HeyPointCard({ tab, name, onTabPress, topRight, children }: Props) {
+export function HeyPointCard({ tab, name, onTabPress, tabInput, topRight, children }: Props) {
   const t = tab ? tabs[tab] : null;
 
   return (
     <View style={styles.container}>
-      {t ? (
+      {t && tabInput ? (
+        <View style={styles.tab}>
+          <View style={styles.tabRow}>
+            <MaterialIcons name={t.icon} size={18} color={colors.ink} />
+            <Text style={textStyles.label}>{t.text()}</Text>
+            {tabInput}
+          </View>
+        </View>
+      ) : t ? (
         <Pressable
           onPress={onTabPress}
           disabled={!onTabPress}

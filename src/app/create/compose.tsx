@@ -1,13 +1,184 @@
-// Placeholder: the compose card (Figma 163:1900-163:1903). Owner: Yinlin.
-// Presented as a transparent modal over the map (see src/app/_layout.tsx).
-import { Text, View } from "react-native";
+// Compose card (Figma 163:1900 empty, 163:1901 recipient, 163:1902 image, 163:1903 text). Owner: Yinlin.
+// Presented as a transparent modal over the pin-drop map (see src/app/_layout.tsx).
+// create/place passes the pin as lat and lng params.
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
-import { colors, textStyles } from "../../theme";
+import { ActionButton } from "../../components/ActionButton";
+import {
+  ComposeImageBox,
+  ComposeTextBox,
+} from "../../components/ComposeFields";
+import { HeyPointCard } from "../../components/HeyPointCard";
+import { RecipientPicker } from "../../components/RecipientPicker";
+import { matchFriends, useFriends, type Friend } from "../../hooks/useFriends";
+import { useSendHeyPoint } from "../../hooks/useSendHeyPoint";
+import { pickImage, type PickedImage } from "../../lib/pickImage";
+import { showToast } from "../../lib/toast";
+import { colors, radius, spacing, textStyles } from "../../theme";
+
+const CARD_WIDTH = 300; // same as the view card
+
+/** Closes the compose card and the pin-drop screen behind it, back to the home map. */
+function backToMap() {
+  if (router.canDismiss()) router.dismissAll();
+  else router.replace("/"); // opened directly, e.g. from the dev screen
+}
 
 export default function ComposeScreen() {
+  const params = useLocalSearchParams<{ lat?: string; lng?: string }>();
+  const lat = Number(params.lat);
+  const lng = Number(params.lng);
+  const hasPin = Number.isFinite(lat) && Number.isFinite(lng);
+
+  const { friends } = useFriends();
+  const [query, setQuery] = useState("");
+  const [recipient, setRecipient] = useState<Friend | null>(null);
+  const [image, setImage] = useState<PickedImage | null>(null);
+  const [text, setText] = useState("");
+  const { send, sending, error } = useSendHeyPoint();
+
+  // Suggestions show while typing, until a friend is chosen.
+  const showSuggestions = query.trim().length > 0 && recipient === null;
+  const suggestions = showSuggestions ? matchFriends(friends, query) : [];
+  const canSend =
+    hasPin && recipient !== null && image !== null && text.trim().length > 0;
+
+  const handleQueryChange = (value: string) => {
+    setQuery(value);
+    // Typing a full name picks that friend; any other edit clears the choice.
+    const exact = friends.find(
+      (f) => f.display_name.toLowerCase() === value.trim().toLowerCase(),
+    );
+    setRecipient(exact ?? null);
+  };
+
+  const handleSelect = (f: Friend) => {
+    setRecipient(f);
+    setQuery(f.display_name);
+    Keyboard.dismiss();
+  };
+
+  // Return key: if only one friend matches, pick them.
+  const handleSubmit = () => {
+    if (suggestions.length === 1) handleSelect(suggestions[0]);
+  };
+
+  const handlePickImage = async () => {
+    Keyboard.dismiss();
+    const picked = await pickImage();
+    if (picked) setImage(picked);
+  };
+
+  // Delete throws the draft away right away: no confirm dialog (CLAUDE.md).
+  const handleDelete = backToMap;
+
+  const handleSend = async () => {
+    if (!canSend || sending) return;
+    Keyboard.dismiss();
+    const saved = await send({ lat, lng, recipientId: recipient.id, image, text });
+    // On failure, stay on the card with the draft intact; the error shows above the buttons.
+    if (!saved) return;
+    showToast("HeyPoint sent");
+    backToMap();
+  };
+
+  const recipientInput = (
+    <TextInput
+      value={query}
+      onChangeText={handleQueryChange}
+      onSubmitEditing={handleSubmit}
+      placeholder="Type a name"
+      placeholderTextColor={colors.ink}
+      autoCapitalize="words"
+      autoCorrect={false}
+      returnKeyType="done"
+      accessibilityLabel="Send to"
+      style={[textStyles.label, styles.recipientInput]}
+    />
+  );
+
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.white }}>
-      <Text style={textStyles.heading}>Compose HeyPoint</Text>
-    </View>
+    <KeyboardAvoidingView
+      style={styles.backdrop}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      {/* Tapping outside the card closes the keyboard. */}
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={Keyboard.dismiss}
+        accessible={false}
+      />
+
+      <View style={styles.cardWrap}>
+        <HeyPointCard tab="sendTo" tabInput={recipientInput}>
+          {showSuggestions ? (
+            <RecipientPicker options={suggestions} onSelect={handleSelect} />
+          ) : null}
+
+          <ComposeImageBox uri={image?.uri ?? null} onPress={handlePickImage} />
+          <ComposeTextBox value={text} onChangeText={setText} />
+
+          {!hasPin ? (
+            <Text style={textStyles.label}>
+              No pin location. Go back and drop the pin again.
+            </Text>
+          ) : null}
+
+          {error ? (
+            <View style={styles.error} accessibilityRole="alert">
+              <Text style={textStyles.message}>{error}</Text>
+            </View>
+          ) : null}
+
+          <View style={styles.actions}>
+            <ActionButton
+              label="Delete"
+              variant="delete"
+              onPress={handleDelete}
+              disabled={sending}
+            />
+            <ActionButton
+              label="Send"
+              variant="send"
+              onPress={handleSend}
+              disabled={!canSend}
+              loading={sending}
+            />
+          </View>
+        </HeyPointCard>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  // Transparent, so the pin-drop map shows around the card.
+  backdrop: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: spacing.lg,
+  },
+  cardWrap: { width: CARD_WIDTH },
+  // Padding 0 keeps the field inside the tab's 32 px height on Android.
+  recipientInput: { minWidth: 96, paddingVertical: 0, paddingHorizontal: 0 },
+  error: {
+    padding: spacing.md,
+    borderRadius: radius.sm,
+    borderWidth: 2,
+    borderColor: colors.pink,
+    backgroundColor: colors.white,
+  },
+  actions: { flexDirection: "row", justifyContent: "space-between" },
+});

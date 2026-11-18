@@ -1,5 +1,5 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, spacing, textStyles } from "../theme";
 
@@ -12,6 +12,8 @@ type Props = {
   variant: ActionButtonVariant;
   size?: ActionButtonSize;
   disabled?: boolean;
+  /** Shows a spinner in place of the icon and ignores taps, e.g. while Send is saving. */
+  loading?: boolean;
 };
 
 // Figma: Delete / Send on the compose card (163:1903), Collect on the view card (156:1903).
@@ -26,17 +28,21 @@ const sizes = {
   sm: { width: 84, height: 24, borderWidth: 1, icon: 14, text: textStyles.label },
 } as const;
 
-export function ActionButton({ label, onPress, variant, size = "md", disabled = false }: Props) {
+export function ActionButton({ label, onPress, variant, size = "md", disabled = false, loading = false }: Props) {
   const v = variants[variant];
   const s = sizes[size];
-  const icon = v.icon ? <MaterialIcons name={v.icon} size={s.icon} color={colors.ink} /> : null;
+  const icon = loading ? (
+    <ActivityIndicator size="small" color={colors.ink} />
+  ) : v.icon ? (
+    <MaterialIcons name={v.icon} size={s.icon} color={colors.ink} />
+  ) : null;
 
   return (
     <Pressable
       onPress={onPress}
-      disabled={disabled}
+      disabled={disabled || loading}
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, busy: loading }}
       style={({ pressed }) => [
         styles.base,
         {

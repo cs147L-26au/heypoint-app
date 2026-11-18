@@ -15,23 +15,40 @@ const contentTypes: Record<string, string> = {
   webp: "image/webp",
 };
 
+const newPath = (ext: string) => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+
+async function uploadBytes(path: string, body: ArrayBuffer, contentType: string): Promise<string> {
+  const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, body, { contentType });
+  if (error) fail("upload the image", error);
+  return supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
 /** Uploads a local image (e.g. from the image picker) and returns its public URL. */
 export async function uploadImage(localUri: string): Promise<string> {
   const ext = localUri.split("?")[0].split(".").pop()?.toLowerCase() ?? "jpg";
   const contentType = contentTypes[ext] ?? "image/jpeg";
-  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${contentTypes[ext] ? ext : "jpg"}`;
 
   let body: ArrayBuffer;
   try {
-    body = await (await fetch(localUri)).arrayBuffer();
+    const res = await fetch(localUri);
+    // A missing file can come back as a short "File not found" text body instead of an error.
+    const type = res.headers.get("content-type") ?? "";
+    if (!res.ok || type.startsWith("text/")) throw new Error(`the file couldn't be opened (${res.status})`);
+    body = await res.arrayBuffer();
   } catch (e) {
     fail("read the image file", e instanceof Error ? e : null);
   }
 
-  const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, body, { contentType });
-  if (error) fail("upload the image", error);
+  return uploadBytes(newPath(contentTypes[ext] ? ext : "jpg"), body, contentType);
+}
 
-  return supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
+/** Uploads image data (base64, e.g. the image picker's `base64`) and returns its public URL. */
+export async function uploadImageData(base64: string, contentType = "image/jpeg"): Promise<string> {
+  const ext = Object.keys(contentTypes).find((k) => contentTypes[k] === contentType) ?? "jpg";
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return uploadBytes(newPath(ext), bytes.buffer, contentType);
 }
 
 export async function createHeyPoint(input: NewHeyPoint): Promise<HeyPoint> {

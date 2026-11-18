@@ -1,15 +1,16 @@
-// View card (Figma 156:1903): a HeyPoint someone left for you. Presented as a
-// transparent modal over the map (src/app/_layout.tsx). Collect, Trash and Exit just close it for now.
+// View card (Figma 156:1903): a HeyPoint someone left for you, or one you sent. Presented as a
+// transparent modal over the map (src/app/_layout.tsx). Collect and Trash save to Supabase.
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { router, useLocalSearchParams } from "expo-router";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, StyleSheet, Text, View } from "react-native";
 
 import { ActionButton } from "../../components/ActionButton";
 import { HeyPointCard } from "../../components/HeyPointCard";
 import { TrashButton } from "../../components/TrashButton";
-import { useMockHeyPoints } from "../../hooks/useMockHeyPoints";
+import { useHeyPoints } from "../../hooks/useHeyPoints";
 import { mockUserName } from "../../lib/mockHeyPoints";
 import { colors, radius, spacing, textStyles } from "../../theme";
+import type { HeyPointList } from "../../types/heypoint";
 
 const CARD_WIDTH = 300;
 const CONTENT_WIDTH = 204; // photo and message box, centered in the card
@@ -21,15 +22,25 @@ function close() {
 
 export default function HeyPointScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { undiscovered } = useMockHeyPoints();
-  const heypoint = undiscovered.find((h) => h.id === id);
+  const hp = useHeyPoints();
+  const lists: HeyPointList[] = ["undiscovered", "collected", "created"];
+  const list = lists.find((l) => hp[l].some((h) => h.id === id));
+  const heypoint = list ? hp[list].find((h) => h.id === id) : undefined;
+  const sentByMe = list === "created";
+
+  // Close first so the card doesn't flash "gone" when the store drops it; show any error after.
+  const run = (action: () => Promise<void>) => {
+    close();
+    action().catch((e) => Alert.alert("Something went wrong", e instanceof Error ? e.message : String(e)));
+  };
+  const collect = () => run(() => hp.collectHeyPoint(id));
+  const trash = () => list && run(() => hp.deleteHeyPoint(id, list));
 
   return (
-    // TODO(map): drop this cyan backdrop once the map is behind this modal, so the map shows through.
     <View style={styles.backdrop}>
       {heypoint ? (
         <View style={styles.cardWrap}>
-          <HeyPointCard tab="exit" onTabPress={close} topRight={<TrashButton onPress={close} />}>
+          <HeyPointCard tab="exit" onTabPress={close} topRight={<TrashButton onPress={trash} />}>
             <View style={styles.body}>
               <View style={styles.photo}>
                 {heypoint.image_url ? (
@@ -39,14 +50,20 @@ export default function HeyPointScreen() {
 
               <View style={styles.fromRow}>
                 <MaterialIcons name="person-outline" size={20} color={colors.ink} />
-                <Text style={textStyles.label}>From: {mockUserName(heypoint.sender_id)}</Text>
+                <Text style={textStyles.label}>
+                  {sentByMe
+                    ? `To: ${mockUserName(heypoint.recipient_id)}`
+                    : `From: ${mockUserName(heypoint.sender_id)}`}
+                </Text>
               </View>
 
               <View style={styles.messageBox}>
                 <Text style={textStyles.message}>{heypoint.text ?? ""}</Text>
-                <View style={styles.collect}>
-                  <ActionButton label="Collect" variant="collect" size="sm" onPress={close} />
-                </View>
+                {list === "undiscovered" ? (
+                  <View style={styles.collect}>
+                    <ActionButton label="Collect" variant="collect" size="sm" onPress={collect} />
+                  </View>
+                ) : null}
               </View>
 
               <View style={styles.reply} accessibilityState={{ disabled: true }}>
@@ -66,7 +83,8 @@ export default function HeyPointScreen() {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.cyan },
+  // Transparent, so the map shows around the card.
+  backdrop: { flex: 1, alignItems: "center", justifyContent: "center" },
   cardWrap: { width: CARD_WIDTH },
   body: { paddingTop: spacing.md },
   photo: {

@@ -8,7 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import InventoryBox from "../../../assets/svg/icon-inventory-box.svg";
 import { BackButton } from "../../components/BackButton";
 import { InventoryTile } from "../../components/InventoryTile";
-import { useMockHeyPoints } from "../../hooks/useMockHeyPoints";
+import { useHeyPoints } from "../../hooks/useHeyPoints";
 import { mockUserName } from "../../lib/mockHeyPoints";
 import { colors, fontSize, radius, spacing, textStyles } from "../../theme";
 
@@ -35,7 +35,7 @@ function FilterChip({ icon, label }: { icon: "person-outline" | "calendar-today"
 }
 
 export default function InventoryScreen() {
-  const { collected } = useMockHeyPoints();
+  const { collected } = useHeyPoints();
   const [query, setQuery] = useState("");
 
   const q = query.trim().toLowerCase();

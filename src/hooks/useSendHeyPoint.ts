@@ -1,0 +1,54 @@
+// Sends a composed HeyPoint: uploads its image, then saves the row.
+import { useState } from "react";
+
+import { uploadImageData } from "../lib/api/heypoints";
+import type { PickedImage } from "../lib/pickImage";
+import { createHeyPoint } from "./useHeyPoints";
+import { CURRENT_USER } from "../lib/testUsers";
+import type { HeyPoint } from "../types/heypoint";
+
+export type HeyPointDraft = {
+  lat: number;
+  lng: number;
+  recipientId: string;
+  /** From pickImage; its base64 data is what gets uploaded. */
+  image: PickedImage;
+  text: string;
+};
+
+export type UseSendHeyPointResult = {
+  /** Resolves with the saved HeyPoint, or null if it failed (see error). */
+  send: (draft: HeyPointDraft) => Promise<HeyPoint | null>;
+  sending: boolean;
+  error: string | null;
+};
+
+/** Saving goes through the shared HeyPoints store, so the new pin shows on the map right away. */
+export function useSendHeyPoint(): UseSendHeyPointResult {
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const send = async (draft: HeyPointDraft) => {
+    setSending(true);
+    setError(null);
+    try {
+      const imageUrl = await uploadImageData(draft.image.base64, draft.image.mimeType);
+      return await createHeyPoint({
+        sender_id: CURRENT_USER.id,
+        recipient_id: draft.recipientId,
+        lat: draft.lat,
+        lng: draft.lng,
+        text: draft.text.trim(),
+        image_url: imageUrl,
+      });
+    } catch (e) {
+      // The API functions throw readable messages, e.g. "Couldn't upload the image: ...".
+      setError(e instanceof Error ? e.message : "Couldn't send the HeyPoint. Try again.");
+      return null;
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return { send, sending, error };
+}
