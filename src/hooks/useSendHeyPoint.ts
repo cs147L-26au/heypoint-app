@@ -1,7 +1,9 @@
 // Sends a composed HeyPoint: uploads its image, then saves the row.
 import { useState } from "react";
 
-import { createHeyPoint, uploadImage } from "../lib/api/heypoints";
+import { uploadImageData } from "../lib/api/heypoints";
+import type { PickedImage } from "../lib/pickImage";
+import { createHeyPoint } from "./useHeyPoints";
 import { CURRENT_USER } from "../lib/testUsers";
 import type { HeyPoint } from "../types/heypoint";
 
@@ -9,8 +11,8 @@ export type HeyPointDraft = {
   lat: number;
   lng: number;
   recipientId: string;
-  /** Local URI from the image picker. */
-  imageUri: string;
+  /** From pickImage; its base64 data is what gets uploaded. */
+  image: PickedImage;
   text: string;
 };
 
@@ -21,10 +23,7 @@ export type UseSendHeyPointResult = {
   error: string | null;
 };
 
-/**
- * TODO(Sprint 2): once HeyPointsContext lands, call its createHeyPoint instead of the API
- * directly, so the new pin shows up on the map right away.
- */
+/** Saving goes through the shared HeyPoints store, so the new pin shows on the map right away. */
 export function useSendHeyPoint(): UseSendHeyPointResult {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +32,7 @@ export function useSendHeyPoint(): UseSendHeyPointResult {
     setSending(true);
     setError(null);
     try {
-      const imageUrl = await uploadImage(draft.imageUri);
+      const imageUrl = await uploadImageData(draft.image.base64, draft.image.mimeType);
       return await createHeyPoint({
         sender_id: CURRENT_USER.id,
         recipient_id: draft.recipientId,

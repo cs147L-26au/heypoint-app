@@ -2,13 +2,13 @@
 // Trash removes it right away with no confirm (CLAUDE.md) and returns to the grid (163:1908).
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { router, useLocalSearchParams } from "expo-router";
-import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BackButton } from "../../components/BackButton";
 import { HeyPointCard } from "../../components/HeyPointCard";
 import { TrashButton } from "../../components/TrashButton";
-import { useMockHeyPoints } from "../../hooks/useMockHeyPoints";
+import { useHeyPoints } from "../../hooks/useHeyPoints";
 import { mockUserName } from "../../lib/mockHeyPoints";
 import { colors, radius, spacing, textStyles } from "../../theme";
 
@@ -21,12 +21,14 @@ function backToGrid() {
 
 export default function InventoryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { collected, deleteHeyPoint } = useMockHeyPoints();
+  const { collected, deleteHeyPoint } = useHeyPoints();
   const heypoint = collected.find((h) => h.id === id);
 
   const trash = () => {
     backToGrid();
-    deleteHeyPoint(id, "collected");
+    deleteHeyPoint(id, "collected").catch((e) =>
+      Alert.alert("Something went wrong", e instanceof Error ? e.message : String(e)),
+    );
   };
 
   return (

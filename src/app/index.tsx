@@ -1,5 +1,5 @@
-import { Stack, router } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Stack, router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import MapView, { type MapPressEvent, type Region } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,7 +13,7 @@ import { RecenterButton } from "../components/RecenterButton";
 import { UnlockCircle } from "../components/UnlockCircle";
 import { useBadgeTarget } from "../hooks/useBadgeTarget";
 import { useLocation, type LocationCoords } from "../hooks/useLocation";
-import { useMockHeyPoints } from "../hooks/useMockHeyPoints";
+import { useHeyPoints } from "../hooks/useHeyPoints";
 import { useTestPin } from "../hooks/useTestPin";
 import { MAP_PROVIDER, heypointMapStyle } from "../lib/mapStyle";
 import { colors, radius, spacing, textStyles } from "../theme";
@@ -36,11 +36,20 @@ export default function HomeScreen() {
   const followingRef = useRef(following);
   followingRef.current = following;
 
-  const { undiscovered: mockUndiscovered, collected, created } = useMockHeyPoints();
+  const { undiscovered: savedUndiscovered, collected, created, refresh } = useHeyPoints();
+  // Reload whenever the map comes back into view, to pick up HeyPoints friends sent meanwhile.
+  useFocusEffect(useCallback(() => void refresh(), [refresh]));
   const { testPins, addTestPin } = useTestPin();
-  const undiscovered = useMemo(() => [...mockUndiscovered, ...testPins], [mockUndiscovered, testPins]);
+  const undiscovered = useMemo(() => [...savedUndiscovered, ...testPins], [savedUndiscovered, testPins]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const badge = useBadgeTarget(coords, selectedId, { undiscovered, collected, created });
+
+  // Tapping a pin selects it (for the distance badge) and opens its card.
+  // TODO(Sprint 2, Lisa): only open it within UNLOCK_RADIUS_M; farther away, show the locked card.
+  const handleSelect = (id: string) => {
+    setSelectedId(id);
+    router.push({ pathname: "/heypoint/[id]", params: { id } });
+  };
 
   // On iPhone a marker tap also fires the map's onPress, with action "marker-press".
   const handleMapPress = (e: MapPressEvent) => {
@@ -102,7 +111,7 @@ export default function HomeScreen() {
           undiscovered={undiscovered}
           collected={collected}
           created={created}
-          onSelect={setSelectedId}
+          onSelect={handleSelect}
         />
       </MapView>
 

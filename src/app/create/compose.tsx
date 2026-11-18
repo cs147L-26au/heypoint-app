@@ -23,7 +23,7 @@ import { HeyPointCard } from "../../components/HeyPointCard";
 import { RecipientPicker } from "../../components/RecipientPicker";
 import { matchFriends, useFriends, type Friend } from "../../hooks/useFriends";
 import { useSendHeyPoint } from "../../hooks/useSendHeyPoint";
-import { pickImage } from "../../lib/pickImage";
+import { pickImage, type PickedImage } from "../../lib/pickImage";
 import { showToast } from "../../lib/toast";
 import { colors, radius, spacing, textStyles } from "../../theme";
 
@@ -44,7 +44,7 @@ export default function ComposeScreen() {
   const { friends } = useFriends();
   const [query, setQuery] = useState("");
   const [recipient, setRecipient] = useState<Friend | null>(null);
-  const [imageUri, setImageUri] = useState<string | null>(null);
+  const [image, setImage] = useState<PickedImage | null>(null);
   const [text, setText] = useState("");
   const { send, sending, error } = useSendHeyPoint();
 
@@ -52,7 +52,7 @@ export default function ComposeScreen() {
   const showSuggestions = query.trim().length > 0 && recipient === null;
   const suggestions = showSuggestions ? matchFriends(friends, query) : [];
   const canSend =
-    hasPin && recipient !== null && imageUri !== null && text.trim().length > 0;
+    hasPin && recipient !== null && image !== null && text.trim().length > 0;
 
   const handleQueryChange = (value: string) => {
     setQuery(value);
@@ -76,8 +76,8 @@ export default function ComposeScreen() {
 
   const handlePickImage = async () => {
     Keyboard.dismiss();
-    const uri = await pickImage();
-    if (uri) setImageUri(uri);
+    const picked = await pickImage();
+    if (picked) setImage(picked);
   };
 
   // Delete throws the draft away right away: no confirm dialog (CLAUDE.md).
@@ -86,7 +86,7 @@ export default function ComposeScreen() {
   const handleSend = async () => {
     if (!canSend || sending) return;
     Keyboard.dismiss();
-    const saved = await send({ lat, lng, recipientId: recipient.id, imageUri, text });
+    const saved = await send({ lat, lng, recipientId: recipient.id, image, text });
     // On failure, stay on the card with the draft intact; the error shows above the buttons.
     if (!saved) return;
     showToast("HeyPoint sent");
@@ -126,7 +126,7 @@ export default function ComposeScreen() {
             <RecipientPicker options={suggestions} onSelect={handleSelect} />
           ) : null}
 
-          <ComposeImageBox uri={imageUri} onPress={handlePickImage} />
+          <ComposeImageBox uri={image?.uri ?? null} onPress={handlePickImage} />
           <ComposeTextBox value={text} onChangeText={setText} />
 
           {!hasPin ? (

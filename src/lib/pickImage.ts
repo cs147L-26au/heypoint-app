@@ -8,6 +8,17 @@ const options: ImagePicker.ImagePickerOptions = {
   mediaTypes: ["images"],
   allowsEditing: true,
   quality: 0.7, // smaller uploads; still sharp on a phone screen
+  // The image data itself, for uploading. Reading the cropped file back with fetch() can
+  // fail and return "File not found" text instead of the photo.
+  base64: true,
+};
+
+export type PickedImage = {
+  /** Local URI, for showing the photo. */
+  uri: string;
+  /** The photo's data, for uploading. */
+  base64: string;
+  mimeType: string;
 };
 
 function askSource(): Promise<Source | null> {
@@ -20,8 +31,8 @@ function askSource(): Promise<Source | null> {
   });
 }
 
-/** Returns the picked image's local URI, or null if the user cancelled or said no. */
-export async function pickImage(): Promise<string | null> {
+/** Returns the picked image, or null if the user cancelled or said no. */
+export async function pickImage(): Promise<PickedImage | null> {
   const source = await askSource();
   if (!source) return null;
 
@@ -38,5 +49,7 @@ export async function pickImage(): Promise<string | null> {
       ? await ImagePicker.launchCameraAsync(options)
       : await ImagePicker.launchImageLibraryAsync(options);
 
-  return result.canceled ? null : (result.assets[0]?.uri ?? null);
+  const asset = result.canceled ? undefined : result.assets[0];
+  if (!asset?.base64) return null;
+  return { uri: asset.uri, base64: asset.base64, mimeType: asset.mimeType ?? "image/jpeg" };
 }
