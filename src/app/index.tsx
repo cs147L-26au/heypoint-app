@@ -103,8 +103,6 @@ export default function HomeScreen() {
         ref={mapRef}
         style={StyleSheet.absoluteFill}
         provider={MAP_PROVIDER}
-        // TEMP: custom style off to compare with default Google Maps. Restore:
-        // customMapStyle={heypointMapStyle}
         initialRegion={MAIN_QUAD}
         showsUserLocation={Platform.OS !== "android"}
         followsUserLocation={following}
