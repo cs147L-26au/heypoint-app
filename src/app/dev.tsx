@@ -16,6 +16,7 @@ import WordmarkAlt from "../../assets/svg/wordmark-alt.svg";
 import { ApiTests } from "../components/dev/ApiTests";
 import { ComponentGallery } from "../components/dev/ComponentGallery";
 import { Label, Section, wrap } from "../components/dev/DevSection";
+import { LocationTest } from "../components/dev/LocationTest";
 import { colors, radius, spacing, textStyles } from "../theme";
 import type { ColorName } from "../theme";
 
@@ -62,6 +63,8 @@ export default function DevScreen() {
           </Link>
           <Label>Trash on an inventory item removes it until you reload the app.</Label>
         </Section>
+
+        <LocationTest />
 
         <ApiTests />
 

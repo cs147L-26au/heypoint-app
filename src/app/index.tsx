@@ -1,28 +1,220 @@
-import { Link } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Stack, router } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import MapView, { type MapPressEvent, type Region } from "react-native-maps";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { colors, spacing, textStyles } from "../theme";
+import { BadgeToggleButton } from "../components/BadgeToggleButton";
+import { DistanceBadge } from "../components/DistanceBadge";
+import { DomeButton } from "../components/DomeButton";
+import { HeyPointMarkers } from "../components/HeyPointMarkers";
+import { InventoryChip } from "../components/InventoryChip";
+import { LocationErrorCard } from "../components/LocationErrorCard";
+import { RecenterButton } from "../components/RecenterButton";
+import { UnlockCircle } from "../components/UnlockCircle";
+import { UserDot } from "../components/UserDot";
+import { useBadgeTarget } from "../hooks/useBadgeTarget";
+import { useLocation, type LocationCoords } from "../hooks/useLocation";
+import { useMockHeyPoints } from "../hooks/useMockHeyPoints";
+import { useTestPin } from "../hooks/useTestPin";
+import { MAP_PROVIDER } from "../lib/mapStyle";
+import { colors, radius, spacing, textStyles } from "../theme";
+
+// Stanford Main Quad, shown until the first location fix arrives.
+const MAIN_QUAD: Region = {
+  latitude: 37.4275,
+  longitude: -122.1697,
+  latitudeDelta: 0.005,
+  longitudeDelta: 0.005,
+};
+const CHIP_HEIGHT = 50;
 
 export default function HomeScreen() {
+  const insets = useSafeAreaInsets();
+  const { coords, error } = useLocation();
+  const mapRef = useRef<MapView>(null);
+  const didFirstFix = useRef(false);
+  const [following, setFollowing] = useState(true);
+  const followingRef = useRef(following);
+  followingRef.current = following;
+
+  const {
+    undiscovered: mockUndiscovered,
+    collected,
+    created,
+  } = useMockHeyPoints();
+  const { testPins, addTestPin } = useTestPin();
+  const undiscovered = useMemo(
+    () => [...mockUndiscovered, ...testPins],
+    [mockUndiscovered, testPins],
+  );
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showBadge, setShowBadge] = useState(true);
+  const badge = useBadgeTarget(coords, selectedId, {
+    undiscovered,
+    collected,
+    created,
+  });
+
+  // On iPhone a marker tap also fires the map's onPress, with action "marker-press".
+  const handleMapPress = (e: MapPressEvent) => {
+    if (e.nativeEvent.action === "marker-press") return;
+    setSelectedId(null);
+  };
+
+  const goTo = (c: LocationCoords) =>
+    mapRef.current?.animateToRegion(
+      { ...MAIN_QUAD, latitude: c.latitude, longitude: c.longitude },
+      500,
+    );
+
+  useEffect(() => {
+    if (!coords) return;
+    if (!didFirstFix.current) {
+      didFirstFix.current = true;
+      goTo(coords);
+    } else if (followingRef.current && Platform.OS !== "ios") {
+      // iOS follows natively (followsUserLocation below): moving the camera from JS
+      // there makes Apple Maps freeze or hide the blue dot while walking.
+      mapRef.current?.animateCamera(
+        { center: { latitude: coords.latitude, longitude: coords.longitude } },
+        { duration: 500 },
+      );
+    }
+  }, [coords]);
+
+  // onPanDrag fires on both Google Maps (Android) and Apple Maps (iPhone), and not for
+  // our own animations, so it is a reliable "the user took over" signal.
+  const handlePanDrag = () => {
+    if (followingRef.current) setFollowing(false);
+  };
+
+  const handleRecenter = () => {
+    setFollowing(true);
+    if (coords) goTo(coords);
+  };
+
+  const chipBottom = insets.bottom + spacing.xxxl + spacing.xl;
+
   return (
-    <View
-      style={{
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: colors.white,
-        gap: spacing.lg,
-      }}
-    >
-      <Text style={textStyles.heading}>Start building your app!</Text>
+    <View style={styles.container}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <MapView
+        ref={mapRef}
+        style={StyleSheet.absoluteFill}
+        provider={MAP_PROVIDER}
+        initialRegion={MAIN_QUAD}
+        showsUserLocation={Platform.OS !== "android"}
+        followsUserLocation={following}
+        showsMyLocationButton={false}
+        toolbarEnabled={false}
+        showsCompass={false}
+        showsBuildings={false}
+        pitchEnabled={false}
+        zoomControlEnabled={false}
+        onPanDrag={handlePanDrag}
+        onPress={handleMapPress}
+      >
+        {coords ? <UnlockCircle coords={coords} /> : null}
+        {coords && Platform.OS === "android" ? (
+          <UserDot coords={coords} />
+        ) : null}
+        <HeyPointMarkers
+          undiscovered={undiscovered}
+          collected={collected}
+          created={created}
+          onSelect={setSelectedId}
+        />
+      </MapView>
+
+      {badge && showBadge && !error ? (
+        <View
+          pointerEvents="none"
+          style={[styles.badgeWrap, { top: insets.top + spacing.sm }]}
+        >
+          <DistanceBadge meters={badge.meters} label={badge.label} />
+        </View>
+      ) : null}
+
+      {badge && !error ? (
+        <View style={[styles.badgeToggle, { top: insets.top + spacing.sm }]}>
+          <BadgeToggleButton
+            on={showBadge}
+            onPress={() => setShowBadge((v) => !v)}
+          />
+        </View>
+      ) : null}
+
+      {error ? (
+        <View style={[styles.errorWrap, { top: insets.top + spacing.sm }]}>
+          <LocationErrorCard message={error} />
+        </View>
+      ) : null}
+
       {/* Development only: hidden in preview and production builds. */}
       {__DEV__ ? (
-        <Link href="/dev" asChild>
-          <Pressable>
-            <Text style={[textStyles.button, { color: colors.blue }]}>Dev screen</Text>
+        <View
+          style={[
+            styles.devRow,
+            { top: insets.top + spacing.xxxl + spacing.xl },
+          ]}
+        >
+          <Pressable
+            onPress={() => router.push("/dev")}
+            accessibilityRole="link"
+            style={styles.devLink}
+          >
+            <Text style={textStyles.label}>Dev</Text>
           </Pressable>
-        </Link>
+          <Pressable
+            onPress={() => coords && addTestPin(coords)}
+            disabled={!coords}
+            accessibilityRole="button"
+            style={[styles.devLink, !coords && styles.disabled]}
+          >
+            <Text style={textStyles.label}>Test pin</Text>
+          </Pressable>
+        </View>
       ) : null}
+
+      {coords ? (
+        <View
+          style={[
+            styles.recenter,
+            { bottom: chipBottom + CHIP_HEIGHT + spacing.md },
+          ]}
+        >
+          <RecenterButton onPress={handleRecenter} />
+        </View>
+      ) : null}
+
+      <View style={[styles.chip, { bottom: chipBottom }]}>
+        <InventoryChip onPress={() => router.push("/inventory")} />
+      </View>
+
+      <DomeButton variant="add" onPress={() => router.push("/create/place")} />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.cyan },
+  errorWrap: { position: "absolute", left: spacing.lg, right: spacing.lg },
+  badgeWrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+  badgeToggle: { position: "absolute", right: spacing.lg },
+  devRow: {
+    position: "absolute",
+    left: spacing.lg,
+    alignItems: "flex-start",
+    gap: spacing.sm,
+  },
+  disabled: { opacity: 0.5 },
+  devLink: {
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    backgroundColor: colors.white,
+    borderRadius: radius.button,
+  },
+  recenter: { position: "absolute", right: spacing.lg },
+  chip: { position: "absolute", right: 0 },
+});
