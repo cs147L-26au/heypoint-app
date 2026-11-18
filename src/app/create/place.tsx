@@ -2,15 +2,16 @@
 // Opened from the Add HeyPoint dome on the home map; Confirm passes the pin to compose.
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, Platform, StyleSheet, View } from "react-native";
 import MapView, { Marker, type LatLng, type MarkerDragStartEndEvent } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DomeButton } from "../../components/DomeButton";
 import { DragDropBanner } from "../../components/DragDropBanner";
 import { LocationErrorCard } from "../../components/LocationErrorCard";
+import { UserDot } from "../../components/UserDot";
 import { useLocation } from "../../hooks/useLocation";
-import { MAP_PROVIDER, heypointMapStyle } from "../../lib/mapStyle";
+import { MAP_PROVIDER } from "../../lib/mapStyle";
 import { colors, spacing } from "../../theme";
 
 // Same zoom as the home map, so the screen doesn't jump when it opens.
@@ -65,13 +66,16 @@ export default function PlaceScreen() {
         ref={mapRef}
         style={StyleSheet.absoluteFill}
         provider={MAP_PROVIDER}
-        customMapStyle={heypointMapStyle}
         initialRegion={start ? regionAt(start) : coords ? regionAt(coords) : undefined}
-        showsUserLocation
+        // Same as the home map: our own dot on Android, to skip Google's accuracy circle.
+        showsUserLocation={Platform.OS !== "android"}
         showsMyLocationButton={false}
         toolbarEnabled={false}
         showsCompass={false}
+        showsBuildings={false}
+        pitchEnabled={false}
       >
+        {coords && Platform.OS === "android" ? <UserDot coords={coords} /> : null}
         {pin ? (
           // Same pattern as HeyPointMarker: an <Image> child, since the image prop
           // doesn't draw on Apple Maps. Dragging starts after a long press.
