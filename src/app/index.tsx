@@ -154,7 +154,17 @@ export default function HomeScreen() {
         <InventoryChip onPress={() => router.push("/inventory")} />
       </View>
 
-      <DomeButton variant="add" onPress={() => router.push("/create/place")} />
+      {/* Pass my current location so pin drop can place the pin right away (no wait for a new fix). */}
+      <DomeButton
+        variant="add"
+        onPress={() =>
+          router.push(
+            coords
+              ? { pathname: "/create/place", params: { lat: String(coords.latitude), lng: String(coords.longitude) } }
+              : "/create/place",
+          )
+        }
+      />
     </View>
   );
 }

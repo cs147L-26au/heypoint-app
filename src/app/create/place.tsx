@@ -1,6 +1,6 @@
 // Drag-and-drop pin screen (Figma 129:9977, confirm dome 129:9967). Owner: Yinlin.
 // Opened from the Add HeyPoint dome on the home map; Confirm passes the pin to compose.
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import MapView, { Marker, type LatLng, type MarkerDragStartEndEvent } from "react-native-maps";
@@ -20,21 +20,32 @@ const PIN_OFFSET_LAT = 0.0003;
 // require() lets Metro pick the @2x and @3x files. Size is the PNG's size in points.
 const PIN = { source: require("../../../assets/markers/marker-created.png"), width: 57, height: 74 };
 
+/** Route params are strings; null unless both are valid numbers. */
+function toLatLng(lat?: string, lng?: string): LatLng | null {
+  const latitude = Number(lat);
+  const longitude = Number(lng);
+  return lat && lng && Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null;
+}
+
+const pinNear = (c: LatLng): LatLng => ({ latitude: c.latitude - PIN_OFFSET_LAT, longitude: c.longitude });
+const regionAt = (c: LatLng) => ({ latitude: c.latitude, longitude: c.longitude, latitudeDelta: DELTA, longitudeDelta: DELTA });
+
 export default function PlaceScreen() {
   const insets = useSafeAreaInsets();
+  // The home map passes my location as lat and lng, so the pin can drop right away.
+  const params = useLocalSearchParams<{ lat?: string; lng?: string }>();
+  const start = toLatLng(params.lat, params.lng);
   const { coords, error } = useLocation();
   const mapRef = useRef<MapView>(null);
-  const [pin, setPin] = useState<LatLng | null>(null);
+  const [pin, setPin] = useState<LatLng | null>(() => (start ? pinNear(start) : null));
   const [pinLoaded, setPinLoaded] = useState(false);
 
-  // Drop the pin once, on the first location fix; after that only dragging moves it.
+  // Opened without a location (e.g. from the dev screen): drop the pin on the first fix instead.
+  // After that, only dragging moves it.
   useEffect(() => {
     if (!coords || pin) return;
-    setPin({ latitude: coords.latitude - PIN_OFFSET_LAT, longitude: coords.longitude });
-    mapRef.current?.animateToRegion(
-      { latitude: coords.latitude, longitude: coords.longitude, latitudeDelta: DELTA, longitudeDelta: DELTA },
-      500,
-    );
+    setPin(pinNear(coords));
+    mapRef.current?.animateToRegion(regionAt(coords), 500);
   }, [coords, pin]);
 
   const handleDragEnd = (e: MarkerDragStartEndEvent) => setPin(e.nativeEvent.coordinate);
@@ -55,11 +66,7 @@ export default function PlaceScreen() {
         style={StyleSheet.absoluteFill}
         provider={MAP_PROVIDER}
         customMapStyle={heypointMapStyle}
-        initialRegion={
-          coords
-            ? { latitude: coords.latitude, longitude: coords.longitude, latitudeDelta: DELTA, longitudeDelta: DELTA }
-            : undefined
-        }
+        initialRegion={start ? regionAt(start) : coords ? regionAt(coords) : undefined}
         showsUserLocation
         showsMyLocationButton={false}
         toolbarEnabled={false}
