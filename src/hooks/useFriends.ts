@@ -1,5 +1,8 @@
-// The people the current user can send a HeyPoint to.
-import { OTHER_USERS } from "../lib/testUsers";
+// The people the signed-in user can send a HeyPoint to.
+import { useEffect, useState } from "react";
+
+import { useSession } from "../context/SessionContext";
+import { fetchOtherProfiles } from "../lib/api/profiles";
 import type { Profile } from "../types/heypoint";
 
 export type Friend = Pick<Profile, "id" | "display_name">;
@@ -9,12 +12,26 @@ export type UseFriendsResult = {
 };
 
 /**
- * For now: every test user except me.
- * TODO(Sprint 2, friend flow): load accepted friends with fetchFriends(CURRENT_USER.id)
+ * For now: everyone else who has picked a username, since friendships don't exist yet.
+ * TODO(Sprint 2, friend flow): load accepted friends with fetchFriends(userId)
  * from lib/api, keeping this return shape so the compose screen doesn't change.
  */
 export function useFriends(): UseFriendsResult {
-  return { friends: OTHER_USERS };
+  const { userId } = useSession();
+  const [friends, setFriends] = useState<Friend[]>([]);
+
+  useEffect(() => {
+    if (!userId) return setFriends([]);
+    let active = true;
+    fetchOtherProfiles(userId)
+      .then((people) => active && setFriends(people))
+      .catch((e) => console.warn(e instanceof Error ? e.message : e));
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  return { friends };
 }
 
 /** Friends whose name contains the typed text, ignoring case; names starting with it come first. */

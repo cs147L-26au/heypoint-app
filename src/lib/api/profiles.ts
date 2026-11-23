@@ -8,3 +8,18 @@ export async function fetchProfiles(ids: string[]): Promise<Profile[]> {
   if (error) throw new Error(`Couldn't load profiles: ${error.message}`);
   return data as Profile[];
 }
+
+/**
+ * Everyone who has finished profile setup, except me, by username.
+ * Stand-in recipient list until the friends API lands (Yinlin, task 5).
+ */
+export async function fetchOtherProfiles(myId: string): Promise<Profile[]> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select()
+    .neq("id", myId)
+    .not("username", "is", null)
+    .order("username");
+  if (error) throw new Error(`Couldn't load people to send to: ${error.message}`);
+  return data as Profile[];
+}

@@ -4,8 +4,13 @@
 export type Timestamp = string;
 
 export type Profile = {
+  /** Same as the user's Supabase Auth id. */
   id: string;
+  /** Shown on cards ("From: name"). Set to the username on profile setup. */
   display_name: string;
+  /** Lowercase letters, numbers and underscores, 3-20 long. null until profile setup. */
+  username: string | null;
+  avatar_url: string | null;
   created_at: Timestamp;
 };
 
@@ -33,6 +38,8 @@ export type HeyPoint = {
   collected_at: Timestamp | null;
   hidden_for_sender: boolean;
   hidden_for_recipient: boolean;
+  /** The HeyPoint this one answers, if it's a reply (stretch goal). */
+  reply_to_id: string | null;
 };
 
 /** What the app sends to create a HeyPoint; the database fills in the rest. */
