@@ -20,11 +20,6 @@ function toRows<T>(items: T[], size: number): T[][] {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, i * size + size));
 }
 
-function goBack() {
-  if (router.canGoBack()) router.back();
-  else router.replace("/");
-}
-
 function FilterChip({ icon, label }: { icon: "person-outline" | "calendar-today"; label: string }) {
   return (
     <View style={styles.chip} accessibilityLabel={`${label} filter (coming soon)`}>
@@ -58,7 +53,7 @@ export default function InventoryScreen() {
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.headerRow}>
-          <BackButton onPress={goBack} />
+          <BackButton />
           <View style={styles.header} accessibilityRole="header">
             <InventoryBox width={61} height={49} />
             <Text style={textStyles.heading}>Inventory</Text>
@@ -104,7 +99,7 @@ export default function InventoryScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.cyan },
-  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.xxxl },
+  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.xxxl },
   headerRow: { flexDirection: "row", alignItems: "center", gap: spacing.xl },
   header: {
     flex: 1,

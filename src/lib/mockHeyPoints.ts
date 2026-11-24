@@ -8,7 +8,10 @@ import { CURRENT_USER, OTHER_USERS, TEST_USERS } from "./testUsers";
 
 /** Display name for a user ID (any test user), e.g. for "From: name". */
 export function mockUserName(id: string): string {
-  return Object.values(TEST_USERS).find((u) => u.id === id)?.display_name ?? "Someone";
+  return (
+    Object.values(TEST_USERS).find((u) => u.id === id)?.display_name ??
+    "Someone"
+  );
 }
 
 // With CURRENT_USER = Derrick: friendA is Lisa and friendB is Yinlin.

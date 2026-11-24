@@ -1,7 +1,7 @@
 // View card (Figma 156:1903): a HeyPoint someone left for you, or one you sent. Presented as a
 // transparent modal over the map (src/app/_layout.tsx). Collect and Trash save to Supabase.
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { Alert, Image, StyleSheet, Text, View } from "react-native";
 
 import { ActionButton } from "../../components/ActionButton";
@@ -9,16 +9,12 @@ import { HeyPointCard } from "../../components/HeyPointCard";
 import { TrashButton } from "../../components/TrashButton";
 import { useHeyPoints } from "../../hooks/useHeyPoints";
 import { mockUserName } from "../../lib/mockHeyPoints";
+import { goBack } from "../../lib/nav";
 import { colors, radius, spacing, textStyles } from "../../theme";
 import type { HeyPointList } from "../../types/heypoint";
 
 const CARD_WIDTH = 300;
 const CONTENT_WIDTH = 204; // photo and message box, centered in the card
-
-function close() {
-  if (router.canGoBack()) router.back();
-  else router.replace("/");
-}
 
 export default function HeyPointScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -30,7 +26,7 @@ export default function HeyPointScreen() {
 
   // Close first so the card doesn't flash "gone" when the store drops it; show any error after.
   const run = (action: () => Promise<void>) => {
-    close();
+    goBack();
     action().catch((e) => Alert.alert("Something went wrong", e instanceof Error ? e.message : String(e)));
   };
   const collect = () => run(() => hp.collectHeyPoint(id));
@@ -40,7 +36,7 @@ export default function HeyPointScreen() {
     <View style={styles.backdrop}>
       {heypoint ? (
         <View style={styles.cardWrap}>
-          <HeyPointCard tab="exit" onTabPress={close} topRight={<TrashButton onPress={trash} />}>
+          <HeyPointCard tab="exit" topRight={<TrashButton onPress={trash} />}>
             <View style={styles.body}>
               <View style={styles.photo}>
                 {heypoint.image_url ? (
@@ -75,7 +71,7 @@ export default function HeyPointScreen() {
       ) : (
         <View style={{ alignItems: "center", gap: spacing.lg }}>
           <Text style={textStyles.label}>This HeyPoint is gone.</Text>
-          <ActionButton label="Close" variant="collect" size="sm" onPress={close} />
+          <ActionButton label="Close" variant="collect" size="sm" onPress={() => goBack()} />
         </View>
       )}
     </View>
