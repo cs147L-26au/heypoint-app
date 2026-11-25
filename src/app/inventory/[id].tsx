@@ -9,7 +9,6 @@ import { BackButton } from "../../components/BackButton";
 import { HeyPointCard } from "../../components/HeyPointCard";
 import { TrashButton } from "../../components/TrashButton";
 import { useHeyPoints } from "../../hooks/useHeyPoints";
-import { mockUserName } from "../../lib/mockHeyPoints";
 import { goBack } from "../../lib/nav";
 import { colors, radius, spacing, textStyles } from "../../theme";
 
@@ -17,13 +16,16 @@ const CONTENT_WIDTH = 246; // photo and message box, centered in the card
 
 export default function InventoryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { collected, deleteHeyPoint } = useHeyPoints();
+  const { collected, deleteHeyPoint, nameFor } = useHeyPoints();
   const heypoint = collected.find((h) => h.id === id);
 
   const trash = () => {
     goBack("/inventory");
     deleteHeyPoint(id, "collected").catch((e) =>
-      Alert.alert("Something went wrong", e instanceof Error ? e.message : String(e)),
+      Alert.alert(
+        "Something went wrong",
+        e instanceof Error ? e.message : String(e),
+      ),
     );
   };
 
@@ -37,26 +39,41 @@ export default function InventoryDetailScreen() {
             <View style={styles.body}>
               <View style={styles.photo}>
                 {heypoint.image_url ? (
-                  <Image source={{ uri: heypoint.image_url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                  <Image
+                    source={{ uri: heypoint.image_url }}
+                    style={StyleSheet.absoluteFill}
+                    resizeMode="cover"
+                  />
                 ) : null}
               </View>
 
               <View style={styles.fromRow}>
-                <MaterialIcons name="person-outline" size={24} color={colors.ink} />
-                <Text style={textStyles.label}>From: {mockUserName(heypoint.sender_id)}</Text>
+                <MaterialIcons
+                  name="person-outline"
+                  size={24}
+                  color={colors.ink}
+                />
+                <Text style={textStyles.label}>
+                  From: {nameFor(heypoint.sender_id)}
+                </Text>
               </View>
 
               <View style={styles.messageBox}>
                 <Text style={textStyles.message}>{heypoint.text ?? ""}</Text>
               </View>
 
-              <View style={styles.reply} accessibilityState={{ disabled: true }}>
+              <View
+                style={styles.reply}
+                accessibilityState={{ disabled: true }}
+              >
                 <Text style={textStyles.label}>Reply:</Text>
               </View>
             </View>
           </HeyPointCard>
         ) : (
-          <Text style={[textStyles.label, styles.missing]}>This HeyPoint isn't in your inventory any more.</Text>
+          <Text style={[textStyles.label, styles.missing]}>
+            This HeyPoint isn't in your inventory any more.
+          </Text>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -66,7 +83,12 @@ export default function InventoryDetailScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.cyan },
   // gap: room between the back button and the card, so the trash button clears it (Figma ~89 px)
-  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xxl, gap: 64 },
+  content: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xxl,
+    gap: 64,
+  },
   body: { paddingTop: spacing.lg },
   photo: {
     width: CONTENT_WIDTH,

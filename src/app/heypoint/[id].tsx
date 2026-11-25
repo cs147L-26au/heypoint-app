@@ -8,7 +8,6 @@ import { ActionButton } from "../../components/ActionButton";
 import { HeyPointCard } from "../../components/HeyPointCard";
 import { TrashButton } from "../../components/TrashButton";
 import { useHeyPoints } from "../../hooks/useHeyPoints";
-import { mockUserName } from "../../lib/mockHeyPoints";
 import { goBack } from "../../lib/nav";
 import { colors, radius, spacing, textStyles } from "../../theme";
 import type { HeyPointList } from "../../types/heypoint";
@@ -27,7 +26,12 @@ export default function HeyPointScreen() {
   // Close first so the card doesn't flash "gone" when the store drops it; show any error after.
   const run = (action: () => Promise<void>) => {
     goBack();
-    action().catch((e) => Alert.alert("Something went wrong", e instanceof Error ? e.message : String(e)));
+    action().catch((e) =>
+      Alert.alert(
+        "Something went wrong",
+        e instanceof Error ? e.message : String(e),
+      ),
+    );
   };
   const collect = () => run(() => hp.collectHeyPoint(id));
   const trash = () => list && run(() => hp.deleteHeyPoint(id, list));
@@ -40,16 +44,24 @@ export default function HeyPointScreen() {
             <View style={styles.body}>
               <View style={styles.photo}>
                 {heypoint.image_url ? (
-                  <Image source={{ uri: heypoint.image_url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                  <Image
+                    source={{ uri: heypoint.image_url }}
+                    style={StyleSheet.absoluteFill}
+                    resizeMode="cover"
+                  />
                 ) : null}
               </View>
 
               <View style={styles.fromRow}>
-                <MaterialIcons name="person-outline" size={20} color={colors.ink} />
+                <MaterialIcons
+                  name="person-outline"
+                  size={20}
+                  color={colors.ink}
+                />
                 <Text style={textStyles.label}>
                   {sentByMe
-                    ? `To: ${mockUserName(heypoint.recipient_id)}`
-                    : `From: ${mockUserName(heypoint.sender_id)}`}
+                    ? `To: ${hp.nameFor(heypoint.recipient_id)}`
+                    : `From: ${hp.nameFor(heypoint.sender_id)}`}
                 </Text>
               </View>
 
@@ -57,12 +69,20 @@ export default function HeyPointScreen() {
                 <Text style={textStyles.message}>{heypoint.text ?? ""}</Text>
                 {list === "undiscovered" ? (
                   <View style={styles.collect}>
-                    <ActionButton label="Collect" variant="collect" size="sm" onPress={collect} />
+                    <ActionButton
+                      label="Collect"
+                      variant="collect"
+                      size="sm"
+                      onPress={collect}
+                    />
                   </View>
                 ) : null}
               </View>
 
-              <View style={styles.reply} accessibilityState={{ disabled: true }}>
+              <View
+                style={styles.reply}
+                accessibilityState={{ disabled: true }}
+              >
                 <Text style={textStyles.label}>Reply:</Text>
               </View>
             </View>
@@ -71,7 +91,12 @@ export default function HeyPointScreen() {
       ) : (
         <View style={{ alignItems: "center", gap: spacing.lg }}>
           <Text style={textStyles.label}>This HeyPoint is gone.</Text>
-          <ActionButton label="Close" variant="collect" size="sm" onPress={() => goBack()} />
+          <ActionButton
+            label="Close"
+            variant="collect"
+            size="sm"
+            onPress={() => goBack()}
+          />
         </View>
       )}
     </View>

@@ -4,6 +4,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 
 import { Toast } from "../components/Toast";
+import { HeyPointsProvider } from "../context/HeyPointsContext";
 import { SessionProvider, useSession } from "../context/SessionContext";
 import { fonts } from "../theme";
 
@@ -13,7 +14,9 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   return (
     <SessionProvider>
-      <RootStack />
+      <HeyPointsProvider>
+        <RootStack />
+      </HeyPointsProvider>
     </SessionProvider>
   );
 }
