@@ -9,7 +9,6 @@ import InventoryBox from "../../../assets/svg/icon-inventory-box.svg";
 import { BackButton } from "../../components/BackButton";
 import { InventoryTile } from "../../components/InventoryTile";
 import { useHeyPoints } from "../../hooks/useHeyPoints";
-import { mockUserName } from "../../lib/mockHeyPoints";
 import { colors, fontSize, radius, spacing, textStyles } from "../../theme";
 
 const COLUMNS = 3;
@@ -35,12 +34,12 @@ function FilterChip({ icon, label }: { icon: "person-outline" | "calendar-today"
 }
 
 export default function InventoryScreen() {
-  const { collected } = useHeyPoints();
+  const { collected, nameFor } = useHeyPoints();
   const [query, setQuery] = useState("");
 
   const q = query.trim().toLowerCase();
   const shown = q
-    ? collected.filter((h) => `${h.text ?? ""} ${mockUserName(h.sender_id)}`.toLowerCase().includes(q))
+    ? collected.filter((h) => `${h.text ?? ""} ${nameFor(h.sender_id)}`.toLowerCase().includes(q))
     : collected;
   const slots = Math.max(MIN_SLOTS, Math.ceil(shown.length / COLUMNS) * COLUMNS);
   const tiles = [
