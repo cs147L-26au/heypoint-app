@@ -13,6 +13,7 @@ import { LocationErrorCard } from "../components/LocationErrorCard";
 import { RecenterButton } from "../components/RecenterButton";
 import { UnlockCircle } from "../components/UnlockCircle";
 import { UserDot } from "../components/UserDot";
+import { useSession } from "../context/SessionContext";
 import { useBadgeTarget } from "../hooks/useBadgeTarget";
 import { useLocation, type LocationCoords } from "../hooks/useLocation";
 import { useHeyPoints } from "../hooks/useHeyPoints";
@@ -47,6 +48,7 @@ export default function HomeScreen() {
   // Reload whenever the map comes back into view, to pick up HeyPoints friends sent meanwhile.
   useFocusEffect(useCallback(() => void refresh(), [refresh]));
   const { testPins, addTestPin } = useTestPin();
+  const { signOut } = useSession();
   const undiscovered = useMemo(
     () => [...savedUndiscovered, ...testPins],
     [savedUndiscovered, testPins],
@@ -191,6 +193,10 @@ export default function HomeScreen() {
             style={[styles.devLink, !coords && styles.disabled]}
           >
             <Text style={textStyles.label}>Test pin</Text>
+          </Pressable>
+          {/* TEMPORARY until task 4b adds a real sign-out: switch between test accounts. */}
+          <Pressable onPress={() => void signOut()} accessibilityRole="button" style={styles.devLink}>
+            <Text style={textStyles.label}>Sign out</Text>
           </Pressable>
         </View>
       ) : null}

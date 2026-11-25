@@ -4,17 +4,14 @@ import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { useSession } from "../../context/SessionContext";
 import * as api from "../../lib/api/heypoints";
-import { fetchProfiles } from "../../lib/api/profiles";
-import { CURRENT_USER, OTHER_USERS, TEST_USERS } from "../../lib/testUsers";
+import { fetchOtherProfiles, fetchProfiles } from "../../lib/api/profiles";
 import { colors, radius, spacing, textStyles } from "../../theme";
 import type { HeyPoint } from "../../types/heypoint";
 import { Label, Section } from "./DevSection";
 
 type Result = { ok: boolean; text: string } | "running";
-
-const me = CURRENT_USER;
-const friend = OTHER_USERS[0];
 
 /** A spot within ~100 m of the Main Quad. */
 function nearStanford() {
@@ -43,27 +40,34 @@ async function create(senderId: string, recipientId: string) {
   return `created ${hp.id.slice(0, 8)} at ${hp.lat.toFixed(5)}, ${hp.lng.toFixed(5)} · image ${hp.image_url}`;
 }
 
-const tests: { name: string; run: () => Promise<string> }[] = [
+type Test = { name: string; run: () => Promise<string> };
+
+/** The tests, run as the signed-in user (me). The database only lets me act as myself. */
+const makeTests = (me: string): Test[] => [
   {
-    name: "Check test user IDs",
+    name: "Check my profile",
     run: async () => {
-      const ids = Object.values(TEST_USERS).map((u) => u.id);
-      const found = await fetchProfiles(ids);
-      const missing = Object.values(TEST_USERS).filter((u) => !found.some((p) => p.id === u.id));
-      if (missing.length) throw new Error(`Not in Supabase: ${missing.map((u) => u.display_name).join(", ")}`);
-      return `all 3 found: ${found.map((p) => p.display_name).join(", ")}`;
+      const [mine] = await fetchProfiles([me]);
+      if (!mine) throw new Error("No profile row for me: did 002_auth.sql run?");
+      return `username ${mine.username ?? "(not set)"}, display name ${mine.display_name}`;
     },
   },
   { name: "uploadImage (pick a photo)", run: pickAndUpload },
-  { name: `createHeyPoint ${me.display_name} → ${friend.display_name}`, run: () => create(me.id, friend.id) },
-  { name: `createHeyPoint ${friend.display_name} → ${me.display_name}`, run: () => create(friend.id, me.id) },
-  { name: "fetchUndiscovered (me)", run: async () => summarize(await api.fetchUndiscovered(me.id)) },
-  { name: "fetchCollected (me)", run: async () => summarize(await api.fetchCollected(me.id)) },
-  { name: "fetchCreated (me)", run: async () => summarize(await api.fetchCreated(me.id)) },
+  {
+    name: "createHeyPoint (me → first other person)",
+    run: async () => {
+      const [other] = await fetchOtherProfiles(me);
+      if (!other) throw new Error("Nobody else has an account yet: sign up a second test account first");
+      return `${await create(me, other.id)} · to ${other.display_name}`;
+    },
+  },
+  { name: "fetchUndiscovered (me)", run: async () => summarize(await api.fetchUndiscovered(me)) },
+  { name: "fetchCollected (me)", run: async () => summarize(await api.fetchCollected(me)) },
+  { name: "fetchCreated (me)", run: async () => summarize(await api.fetchCreated(me)) },
   {
     name: "collectHeyPoint (newest undiscovered)",
     run: async () => {
-      const [newest] = await api.fetchUndiscovered(me.id);
+      const [newest] = await api.fetchUndiscovered(me);
       if (!newest) throw new Error("Nothing to collect: create one sent to me first");
       const hp = await api.collectHeyPoint(newest.id);
       return `collected ${hp.id.slice(0, 8)} at ${hp.collected_at}`;
@@ -72,7 +76,7 @@ const tests: { name: string; run: () => Promise<string> }[] = [
   {
     name: "hideHeyPoint (newest sent, as sender)",
     run: async () => {
-      const [newest] = await api.fetchCreated(me.id);
+      const [newest] = await api.fetchCreated(me);
       if (!newest) throw new Error("Nothing to hide: create one first");
       const hp = await api.hideHeyPoint(newest.id, "sender");
       return `hid ${hp.id.slice(0, 8)} for sender (hidden_for_sender = ${hp.hidden_for_sender})`;
@@ -81,7 +85,7 @@ const tests: { name: string; run: () => Promise<string> }[] = [
   {
     name: "hideHeyPoint (newest collected, as recipient)",
     run: async () => {
-      const [newest] = await api.fetchCollected(me.id);
+      const [newest] = await api.fetchCollected(me);
       if (!newest) throw new Error("Nothing to hide: collect one first");
       const hp = await api.hideHeyPoint(newest.id, "recipient");
       return `hid ${hp.id.slice(0, 8)} for recipient (hidden_for_recipient = ${hp.hidden_for_recipient})`;
@@ -91,6 +95,9 @@ const tests: { name: string; run: () => Promise<string> }[] = [
 
 export function ApiTests() {
   const [results, setResults] = useState<Record<string, Result>>({});
+  const { userId, profile } = useSession();
+  if (!userId) return null;
+  const tests = makeTests(userId);
 
   const run = async (name: string, fn: () => Promise<string>) => {
     setResults((r) => ({ ...r, [name]: "running" }));
@@ -106,7 +113,7 @@ export function ApiTests() {
   return (
     <Section title="API tests">
       <Label>
-        Signed in as {me.display_name} ({me.id.slice(0, 8)}). Change CURRENT_USER_KEY in src/lib/testUsers.ts.
+        Signed in as {profile?.username ?? "?"} ({userId.slice(0, 8)}). Sign out on the home map to switch accounts.
       </Label>
       {tests.map(({ name, run: fn }) => {
         const result = results[name];

@@ -1,10 +1,10 @@
 // Sends a composed HeyPoint: uploads its image, then saves the row.
 import { useState } from "react";
 
+import { useSession } from "../context/SessionContext";
 import { uploadImageData } from "../lib/api/heypoints";
 import type { PickedImage } from "../lib/pickImage";
 import { createHeyPoint } from "./useHeyPoints";
-import { CURRENT_USER } from "../lib/testUsers";
 import type { HeyPoint } from "../types/heypoint";
 
 export type HeyPointDraft = {
@@ -27,14 +27,19 @@ export type UseSendHeyPointResult = {
 export function useSendHeyPoint(): UseSendHeyPointResult {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { userId } = useSession();
 
   const send = async (draft: HeyPointDraft) => {
+    if (!userId) {
+      setError("You're signed out. Sign in again to send.");
+      return null;
+    }
     setSending(true);
     setError(null);
     try {
       const imageUrl = await uploadImageData(draft.image.base64, draft.image.mimeType);
       return await createHeyPoint({
-        sender_id: CURRENT_USER.id,
+        sender_id: userId,
         recipient_id: draft.recipientId,
         lat: draft.lat,
         lng: draft.lng,

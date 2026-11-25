@@ -23,7 +23,7 @@ const photo = (source: number) => Image.resolveAssetSource(source)?.uri ?? null;
 const bookshelf = photo(require("../../assets/mock/bookshelf.png"));
 const cat = photo(require("../../assets/mock/cat.png"));
 
-const base = { hidden_for_sender: false, hidden_for_recipient: false };
+const base = { hidden_for_sender: false, hidden_for_recipient: false, reply_to_id: null };
 
 export const mockHeyPoints: HeyPoint[] = [
   // 2 undiscovered, sent to the current user

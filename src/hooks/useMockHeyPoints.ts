@@ -46,6 +46,7 @@ async function createHeyPoint(input: NewHeyPoint): Promise<HeyPoint> {
     collected_at: null,
     hidden_for_sender: false,
     hidden_for_recipient: false,
+    reply_to_id: null,
   };
   update((all) => [heypoint, ...all]);
   return heypoint;

@@ -20,7 +20,7 @@ const demoId = (userId: string, n: number) => `5eed0000-000${n}-4000-8000-${user
 export function demoHeyPoints(): DemoHeyPoint[] {
   const me = CURRENT_USER.id;
   const [friendA, friendB] = OTHER_USERS.map((u) => u.id);
-  const base = { hidden_for_sender: false, hidden_for_recipient: false };
+  const base = { hidden_for_sender: false, hidden_for_recipient: false, reply_to_id: null };
 
   return [
     // 2 undiscovered, sent to me
