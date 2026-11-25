@@ -8,7 +8,6 @@ import { ActionButton } from "../../components/ActionButton";
 import { HeyPointCard } from "../../components/HeyPointCard";
 import { TrashButton } from "../../components/TrashButton";
 import { useHeyPoints } from "../../hooks/useHeyPoints";
-import { mockUserName } from "../../lib/mockHeyPoints";
 import { colors, radius, spacing, textStyles } from "../../theme";
 import type { HeyPointList } from "../../types/heypoint";
 
@@ -52,8 +51,8 @@ export default function HeyPointScreen() {
                 <MaterialIcons name="person-outline" size={20} color={colors.ink} />
                 <Text style={textStyles.label}>
                   {sentByMe
-                    ? `To: ${mockUserName(heypoint.recipient_id)}`
-                    : `From: ${mockUserName(heypoint.sender_id)}`}
+                    ? `To: ${hp.nameFor(heypoint.recipient_id)}`
+                    : `From: ${hp.nameFor(heypoint.sender_id)}`}
                 </Text>
               </View>
 

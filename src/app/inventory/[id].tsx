@@ -9,7 +9,6 @@ import { BackButton } from "../../components/BackButton";
 import { HeyPointCard } from "../../components/HeyPointCard";
 import { TrashButton } from "../../components/TrashButton";
 import { useHeyPoints } from "../../hooks/useHeyPoints";
-import { mockUserName } from "../../lib/mockHeyPoints";
 import { colors, radius, spacing, textStyles } from "../../theme";
 
 const CONTENT_WIDTH = 246; // photo and message box, centered in the card
@@ -21,7 +20,7 @@ function backToGrid() {
 
 export default function InventoryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { collected, deleteHeyPoint } = useHeyPoints();
+  const { collected, deleteHeyPoint, nameFor } = useHeyPoints();
   const heypoint = collected.find((h) => h.id === id);
 
   const trash = () => {
@@ -47,7 +46,7 @@ export default function InventoryDetailScreen() {
 
               <View style={styles.fromRow}>
                 <MaterialIcons name="person-outline" size={24} color={colors.ink} />
-                <Text style={textStyles.label}>From: {mockUserName(heypoint.sender_id)}</Text>
+                <Text style={textStyles.label}>From: {nameFor(heypoint.sender_id)}</Text>
               </View>
 
               <View style={styles.messageBox}>

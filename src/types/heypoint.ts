@@ -51,7 +51,7 @@ export type HeyPointRole = "sender" | "recipient";
 /** The three lists the app shows, from the current user's point of view. */
 export type HeyPointList = "undiscovered" | "collected" | "created";
 
-/** What useHeyPoints returns (Sprint 2). useMockHeyPoints returns the same shape. */
+/** The lists and actions useHeyPoints returns (src/context/HeyPointsContext.tsx adds more). */
 export type UseHeyPointsResult = {
   /** Sent to me, not collected yet (pins on the map). */
   undiscovered: HeyPoint[];
