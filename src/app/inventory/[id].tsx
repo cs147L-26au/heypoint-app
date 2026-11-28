@@ -1,7 +1,7 @@
 // Inventory detail (Figma 163:1907): one collected HeyPoint, with trash.
 // Trash removes it right away with no confirm (CLAUDE.md) and returns to the grid (163:1908).
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { Alert, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -9,14 +9,10 @@ import { BackButton } from "../../components/BackButton";
 import { HeyPointCard } from "../../components/HeyPointCard";
 import { TrashButton } from "../../components/TrashButton";
 import { useHeyPoints } from "../../hooks/useHeyPoints";
+import { goBack } from "../../lib/nav";
 import { colors, radius, spacing, textStyles } from "../../theme";
 
 const CONTENT_WIDTH = 246; // photo and message box, centered in the card
-
-function backToGrid() {
-  if (router.canGoBack()) router.back();
-  else router.replace("/inventory");
-}
 
 export default function InventoryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -24,42 +20,60 @@ export default function InventoryDetailScreen() {
   const heypoint = collected.find((h) => h.id === id);
 
   const trash = () => {
-    backToGrid();
+    goBack("/inventory");
     deleteHeyPoint(id, "collected").catch((e) =>
-      Alert.alert("Something went wrong", e instanceof Error ? e.message : String(e)),
+      Alert.alert(
+        "Something went wrong",
+        e instanceof Error ? e.message : String(e),
+      ),
     );
   };
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <BackButton onPress={backToGrid} />
+        <BackButton fallback="/inventory" />
 
         {heypoint ? (
           <HeyPointCard topRight={<TrashButton size="md" onPress={trash} />}>
             <View style={styles.body}>
               <View style={styles.photo}>
                 {heypoint.image_url ? (
-                  <Image source={{ uri: heypoint.image_url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                  <Image
+                    source={{ uri: heypoint.image_url }}
+                    style={StyleSheet.absoluteFill}
+                    resizeMode="cover"
+                  />
                 ) : null}
               </View>
 
               <View style={styles.fromRow}>
-                <MaterialIcons name="person-outline" size={24} color={colors.ink} />
-                <Text style={textStyles.label}>From: {nameFor(heypoint.sender_id)}</Text>
+                <MaterialIcons
+                  name="person-outline"
+                  size={24}
+                  color={colors.ink}
+                />
+                <Text style={textStyles.label}>
+                  From: {nameFor(heypoint.sender_id)}
+                </Text>
               </View>
 
               <View style={styles.messageBox}>
                 <Text style={textStyles.message}>{heypoint.text ?? ""}</Text>
               </View>
 
-              <View style={styles.reply} accessibilityState={{ disabled: true }}>
+              <View
+                style={styles.reply}
+                accessibilityState={{ disabled: true }}
+              >
                 <Text style={textStyles.label}>Reply:</Text>
               </View>
             </View>
           </HeyPointCard>
         ) : (
-          <Text style={[textStyles.label, styles.missing]}>This HeyPoint isn't in your inventory any more.</Text>
+          <Text style={[textStyles.label, styles.missing]}>
+            This HeyPoint isn't in your inventory any more.
+          </Text>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -69,7 +83,12 @@ export default function InventoryDetailScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.cyan },
   // gap: room between the back button and the card, so the trash button clears it (Figma ~89 px)
-  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xxl, gap: 64 },
+  content: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xxl,
+    gap: 64,
+  },
   body: { paddingTop: spacing.lg },
   photo: {
     width: CONTENT_WIDTH,

@@ -60,10 +60,12 @@ export function ComponentGallery() {
       </Section>
 
       <Section title="BackButton">
-        <View style={[wrap, { backgroundColor: colors.cyan, padding: spacing.lg }]}>
-          <BackButton onPress={tap("back")} />
+        <View style={[wrap, { backgroundColor: colors.cyan, padding: spacing.lg, alignItems: "center" }]}>
+          <BackButton onPress={tap("back round")} />
+          <BackButton variant="tab" onPress={tap("back tab")} />
         </View>
-        <Label>60×60, inventory grid and detail (163:1899, 163:1907)</Label>
+        <Label>round 60×60, inventory grid and detail (163:1899, 163:1907) · tab, the Exit tab on the view card (156:1903)</Label>
+        <Label>no props = goes back, or to the fallback route (default "/") when there is nothing to go back to</Label>
       </Section>
 
       <Section title="DragDropBanner">
