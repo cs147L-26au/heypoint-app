@@ -4,9 +4,9 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { ActionButton } from "../components/ActionButton";
-import { useSession } from "../context/SessionContext";
-import { colors, radius, spacing, textStyles } from "../theme";
+import { ActionButton } from "../../components/ActionButton";
+import { useSession } from "../../context/SessionContext";
+import { colors, radius, spacing, textStyles } from "../../theme";
 
 const USERNAME = /^[a-z0-9_]{3,20}$/; // same rule as the database (002_auth.sql)
 

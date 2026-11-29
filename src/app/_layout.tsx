@@ -46,20 +46,24 @@ function RootStack() {
   const signedIn = session !== null;
   const hasUsername = Boolean(profile?.username);
 
-  // Each screen is reachable only while its guard is true; when a guard changes (signing in,
-  // saving a username, signing out), Expo Router moves to the first screen that's allowed.
+  // Each screen is reachable only while its guard is true. When a guard is false (at launch, or
+  // after signing in, saving a username or signing out), redirectTo says where to go instead.
+  // It must be a real screen: a group like "(auth)" has no address of its own ("Unmatched Route").
+  const home = !signedIn ? "/welcome" : !hasUsername ? "/location-access" : "/";
   return (
     <>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={!signedIn}>
-          <Stack.Screen name="login" />
+        {/* Signed out: Welcome, then Log in or Sign up. (auth)/_layout.tsx makes Welcome the first screen. */}
+        <Stack.Protected guard={!signedIn} redirectTo={home}>
+          <Stack.Screen name="(auth)" />
         </Stack.Protected>
 
-        <Stack.Protected guard={signedIn && !hasUsername}>
-          <Stack.Screen name="profile-setup" />
+        {/* New account: Location Access, then pick a username. (onboarding)/_layout.tsx sets that order. */}
+        <Stack.Protected guard={signedIn && !hasUsername} redirectTo={home}>
+          <Stack.Screen name="(onboarding)" />
         </Stack.Protected>
 
-        <Stack.Protected guard={signedIn && hasUsername}>
+        <Stack.Protected guard={signedIn && hasUsername} redirectTo={home}>
           <Stack.Screen name="index" />
           <Stack.Screen name="create/place" />
           {/* Cards that Figma shows floating over the map: the screen behind stays visible. */}
