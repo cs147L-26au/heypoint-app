@@ -4,6 +4,7 @@ import { Image, Text, View } from "react-native";
 
 import { ActionButton } from "../ActionButton";
 import { BackButton } from "../BackButton";
+import { ConfirmPopup } from "../ConfirmPopup";
 import { DomeButton } from "../DomeButton";
 import { DragDropBanner } from "../DragDropBanner";
 import { HeyPointCard } from "../HeyPointCard";
@@ -51,6 +52,14 @@ export function ComponentGallery() {
         <Label>md 118×36 · sm 84×24 · last row disabled</Label>
       </Section>
 
+      <Section title="ConfirmPopup">
+        {/* Drawn inside its parent, so preview it in a box the size of the popup. */}
+        <View style={{ height: 380 }}>
+          <ConfirmPopup visible onConfirm={tap("confirm delete")} onCancel={tap("confirm cancel")} />
+        </View>
+        <Label>Delete Confirm (296:6245) · on screens it covers the whole screen</Label>
+      </Section>
+
       <Section title="TrashButton">
         <View style={[wrap, { alignItems: "center" }]}>
           <TrashButton size="sm" onPress={tap("trash sm")} />
@@ -86,9 +95,10 @@ export function ComponentGallery() {
       <Section title="InventoryTile">
         <View style={[wrap, { backgroundColor: colors.cyan, padding: spacing.lg }]}>
           <InventoryTile />
-          <InventoryTile imageUri={sampleUri} onPress={tap("tile with image")} />
+          <InventoryTile imageUri={sampleUri} date="11/29/26" onPress={tap("tile with image")} />
+          <InventoryTile textOnly date="11/29/26" onPress={tap("tile text only")} />
         </View>
-        <Label>90×85 · empty, and with an image (a sample local asset)</Label>
+        <Label>90×85 · empty, with an image (a sample local asset), and text only (smiley)</Label>
       </Section>
 
       <Section title="DomeButton">

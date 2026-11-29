@@ -1,11 +1,13 @@
 // Inventory detail (Figma 163:1907): one collected HeyPoint, with trash.
-// Trash removes it right away with no confirm (CLAUDE.md) and returns to the grid (163:1908).
+// Trash asks first with ConfirmPopup, then returns to the grid (163:1908).
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useLocalSearchParams } from "expo-router";
+import { useState } from "react";
 import { Alert, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BackButton } from "../../components/BackButton";
+import { ConfirmPopup } from "../../components/ConfirmPopup";
 import { HeyPointCard } from "../../components/HeyPointCard";
 import { TrashButton } from "../../components/TrashButton";
 import { useHeyPoints } from "../../hooks/useHeyPoints";
@@ -18,7 +20,9 @@ export default function InventoryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { collected, deleteHeyPoint, nameFor } = useHeyPoints();
   const heypoint = collected.find((h) => h.id === id);
+  const [confirming, setConfirming] = useState(false);
 
+  // Leaves the popup open: it slides away with the screen instead of vanishing first.
   const trash = () => {
     goBack("/inventory");
     deleteHeyPoint(id, "collected").catch((e) =>
@@ -35,17 +39,18 @@ export default function InventoryDetailScreen() {
         <BackButton fallback="/inventory" />
 
         {heypoint ? (
-          <HeyPointCard topRight={<TrashButton size="md" onPress={trash} />}>
+          <HeyPointCard topRight={<TrashButton size="md" onPress={() => setConfirming(true)} />}>
             <View style={styles.body}>
-              <View style={styles.photo}>
-                {heypoint.image_url ? (
+              {/* No photo box at all for a text-only HeyPoint. */}
+              {heypoint.image_url ? (
+                <View style={styles.photo}>
                   <Image
                     source={{ uri: heypoint.image_url }}
                     style={StyleSheet.absoluteFill}
                     resizeMode="cover"
                   />
-                ) : null}
-              </View>
+                </View>
+              ) : null}
 
               <View style={styles.fromRow}>
                 <MaterialIcons
@@ -76,6 +81,7 @@ export default function InventoryDetailScreen() {
           </Text>
         )}
       </ScrollView>
+      <ConfirmPopup visible={confirming} onCancel={() => setConfirming(false)} onConfirm={trash} />
     </SafeAreaView>
   );
 }

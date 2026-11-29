@@ -52,8 +52,8 @@ export default function ComposeScreen() {
   // Suggestions show while typing, until a friend is chosen; with no friends, "Add a friend first".
   const showSuggestions = recipient === null && (noFriends || query.trim().length > 0);
   const suggestions = showSuggestions ? matchFriends(friends, query) : [];
-  const canSend =
-    hasPin && recipient !== null && image !== null && text.trim().length > 0;
+  // The photo is optional; text is required (a HeyPoint needs at least one of the two).
+  const canSend = hasPin && recipient !== null && text.trim().length > 0;
 
   const handleQueryChange = (value: string) => {
     setQuery(value);

@@ -21,7 +21,6 @@ export default function FriendsScreen() {
   const f = useFriendships();
   const { refresh } = f;
   const [removing, setRemoving] = useState<Profile | null>(null);
-  const [busy, setBusy] = useState(false);
 
   // Pick up requests people sent while this screen was closed.
   useFocusEffect(useCallback(() => void refresh(), [refresh]));
@@ -44,12 +43,12 @@ export default function FriendsScreen() {
   // Errors show in f.error at the top of the list, so these only need to not crash.
   const respond = (p: Profile, accept: boolean) => f.respond(p.id, accept).catch(() => {});
 
-  const confirmRemove = async () => {
+  // Close the popup right away; the row disappears when the list reloads.
+  const confirmRemove = () => {
     if (!removing) return;
-    setBusy(true);
-    await f.remove(removing.id).catch(() => {});
-    setBusy(false);
+    const friend = removing;
     setRemoving(null);
+    f.remove(friend.id).catch(() => {});
   };
 
   return (
@@ -107,14 +106,14 @@ export default function FriendsScreen() {
         </View>
       </KeyboardAvoidingView>
 
+      {/* Last child, so it covers the whole screen (see ConfirmPopup). */}
       <ConfirmPopup
         visible={removing !== null}
         message="Are you sure you want to remove this friend?"
         confirmLabel="Remove"
-        cancelLabel="Don't Remove"
+        cancelLabel="Don’t Remove"
         onConfirm={confirmRemove}
         onCancel={() => setRemoving(null)}
-        busy={busy}
       />
     </SafeAreaView>
   );

@@ -2,9 +2,11 @@
 // transparent modal over the map (src/app/_layout.tsx). Collect and Trash save to Supabase.
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useLocalSearchParams } from "expo-router";
+import { useState } from "react";
 import { Alert, Image, StyleSheet, Text, View } from "react-native";
 
 import { ActionButton } from "../../components/ActionButton";
+import { ConfirmPopup } from "../../components/ConfirmPopup";
 import { HeyPointCard } from "../../components/HeyPointCard";
 import { TrashButton } from "../../components/TrashButton";
 import { useHeyPoints } from "../../hooks/useHeyPoints";
@@ -22,6 +24,7 @@ export default function HeyPointScreen() {
   const list = lists.find((l) => hp[l].some((h) => h.id === id));
   const heypoint = list ? hp[list].find((h) => h.id === id) : undefined;
   const sentByMe = list === "created";
+  const [confirming, setConfirming] = useState(false);
 
   // Close first so the card doesn't flash "gone" when the store drops it; show any error after.
   const run = (action: () => Promise<void>) => {
@@ -40,17 +43,18 @@ export default function HeyPointScreen() {
     <View style={styles.backdrop}>
       {heypoint ? (
         <View style={styles.cardWrap}>
-          <HeyPointCard tab="exit" topRight={<TrashButton onPress={trash} />}>
+          <HeyPointCard tab="exit" topRight={<TrashButton onPress={() => setConfirming(true)} />}>
             <View style={styles.body}>
-              <View style={styles.photo}>
-                {heypoint.image_url ? (
+              {/* No photo box at all for a text-only HeyPoint. */}
+              {heypoint.image_url ? (
+                <View style={styles.photo}>
                   <Image
                     source={{ uri: heypoint.image_url }}
                     style={StyleSheet.absoluteFill}
                     resizeMode="cover"
                   />
-                ) : null}
-              </View>
+                </View>
+              ) : null}
 
               <View style={styles.fromRow}>
                 <MaterialIcons
@@ -99,6 +103,8 @@ export default function HeyPointScreen() {
           />
         </View>
       )}
+      {/* Delete closes this screen with the popup still open, so both leave in one fade. */}
+      <ConfirmPopup visible={confirming} onCancel={() => setConfirming(false)} onConfirm={trash} />
     </View>
   );
 }
