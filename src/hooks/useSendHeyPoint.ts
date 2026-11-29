@@ -37,7 +37,7 @@ export function useSendHeyPoint(): UseSendHeyPointResult {
     setSending(true);
     setError(null);
     try {
-      const imageUrl = await uploadImageData(draft.image.base64, draft.image.mimeType);
+      const imageUrl = await uploadImageData(userId, draft.image.base64, draft.image.mimeType);
       return await createHeyPoint({
         sender_id: userId,
         recipient_id: draft.recipientId,

@@ -15,7 +15,11 @@ const contentTypes: Record<string, string> = {
   webp: "image/webp",
 };
 
-const newPath = (ext: string) => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+// e.g. "<userId>/1795006444228-cahjegc6.jpeg": each person's uploads sit in their own folder.
+const newPath = (ext: string, ownerId?: string) => {
+  const file = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+  return ownerId ? `${ownerId}/${file}` : file;
+};
 
 async function uploadBytes(path: string, body: ArrayBuffer, contentType: string): Promise<string> {
   const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, body, { contentType });
@@ -42,13 +46,20 @@ export async function uploadImage(localUri: string): Promise<string> {
   return uploadBytes(newPath(contentTypes[ext] ? ext : "jpg"), body, contentType);
 }
 
-/** Uploads image data (base64, e.g. the image picker's `base64`) and returns its public URL. */
-export async function uploadImageData(base64: string, contentType = "image/jpeg"): Promise<string> {
+/**
+ * Uploads image data (base64, e.g. the image picker's `base64`) into the owner's folder
+ * (heypoint-media/<ownerId>/) and returns its public URL.
+ */
+export async function uploadImageData(
+  ownerId: string,
+  base64: string,
+  contentType = "image/jpeg",
+): Promise<string> {
   const ext = Object.keys(contentTypes).find((k) => contentTypes[k] === contentType) ?? "jpg";
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return uploadBytes(newPath(ext), bytes.buffer, contentType);
+  return uploadBytes(newPath(ext, ownerId), bytes.buffer, contentType);
 }
 
 export async function createHeyPoint(input: NewHeyPoint): Promise<HeyPoint> {
