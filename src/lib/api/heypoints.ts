@@ -125,3 +125,21 @@ export async function hideHeyPoint(id: string, role: HeyPointRole): Promise<HeyP
   if (!data) throw new Error("Couldn't hide the HeyPoint: it doesn't exist");
   return data as HeyPoint;
 }
+
+/** What the sender can change after sending (Yinlin's task 11). */
+export type HeyPointEdits = Partial<Pick<HeyPoint, "text" | "image_url">>;
+
+/** Saves new text or photo for a HeyPoint I sent. Only works until the recipient collects it. */
+export async function updateHeyPoint(id: string, changes: HeyPointEdits): Promise<HeyPoint> {
+  const { data, error } = await supabase
+    .from("heypoints")
+    .update(changes)
+    .eq("id", id)
+    .is("collected_at", null)
+    .select()
+    .maybeSingle();
+  if (error) fail("save your changes", error);
+  // No row back: it was collected (or trashed) meanwhile.
+  if (!data) throw new Error("Already collected, can't edit");
+  return data as HeyPoint;
+}

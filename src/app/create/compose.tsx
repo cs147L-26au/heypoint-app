@@ -1,28 +1,19 @@
 // Compose card (Figma 163:1900 empty, 163:1901 recipient, 163:1902 image, 163:1903 text). Owner: Yinlin.
 // Presented as a transparent modal over the pin-drop map (see src/app/_layout.tsx).
-// create/place passes the pin as lat and lng params.
+// create/place passes the pin as lat and lng params. The view card's Edit button passes editId
+// instead (task 11): the card opens filled in, the recipient is locked, and Send becomes Save.
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { ActionButton } from "../../components/ActionButton";
-import {
-  ComposeImageBox,
-  ComposeTextBox,
-} from "../../components/ComposeFields";
+import { ComposeImageBox, ComposeTextBox } from "../../components/ComposeFields";
 import { HeyPointCard } from "../../components/HeyPointCard";
 import { RecipientPicker } from "../../components/RecipientPicker";
+import { useEditHeyPoint } from "../../hooks/useEditHeyPoint";
 import { matchFriends, useFriends, type Friend } from "../../hooks/useFriends";
 import { useSendHeyPoint } from "../../hooks/useSendHeyPoint";
+import { goBack } from "../../lib/nav";
 import { pickImage, type PickedImage } from "../../lib/pickImage";
 import { showToast } from "../../lib/toast";
 import { colors, radius, spacing, textStyles } from "../../theme";
@@ -36,23 +27,28 @@ function backToMap() {
 }
 
 export default function ComposeScreen() {
-  const params = useLocalSearchParams<{ lat?: string; lng?: string }>();
+  const params = useLocalSearchParams<{ lat?: string; lng?: string; editId?: string }>();
   const lat = Number(params.lat);
   const lng = Number(params.lng);
   const hasPin = Number.isFinite(lat) && Number.isFinite(lng);
+  const edit = useEditHeyPoint(params.editId);
 
   const { friends } = useFriends();
   const [query, setQuery] = useState("");
   const [recipient, setRecipient] = useState<Friend | null>(null);
+  /** A newly picked photo. When editing, null keeps the current one. */
   const [image, setImage] = useState<PickedImage | null>(null);
-  const [text, setText] = useState("");
-  const { send, sending, error } = useSendHeyPoint();
+  const [text, setText] = useState(edit.original?.text ?? "");
+  const { send, sending: sendBusy, error: sendError } = useSendHeyPoint();
+  const sending = sendBusy || edit.saving;
+  const error = edit.editing ? (edit.error ?? edit.blocked) : sendError;
 
   // Suggestions show while typing, until a friend is chosen.
-  const showSuggestions = query.trim().length > 0 && recipient === null;
+  const showSuggestions = !edit.editing && query.trim().length > 0 && recipient === null;
   const suggestions = showSuggestions ? matchFriends(friends, query) : [];
   // The photo is optional; text is required (a HeyPoint needs at least one of the two).
-  const canSend = hasPin && recipient !== null && text.trim().length > 0;
+  const hasText = text.trim().length > 0;
+  const canSend = edit.editing ? hasText && !edit.blocked : hasPin && recipient !== null && hasText;
 
   const handleQueryChange = (value: string) => {
     setQuery(value);
@@ -80,12 +76,20 @@ export default function ComposeScreen() {
     if (picked) setImage(picked);
   };
 
-  // Delete throws the draft away right away: no confirm dialog (CLAUDE.md).
-  const handleDelete = backToMap;
+  // Delete throws the draft away right away. When editing, Cancel leaves without saving.
+  const handleDelete = edit.editing ? () => goBack() : backToMap;
 
   const handleSend = async () => {
     if (!canSend || sending) return;
     Keyboard.dismiss();
+    if (edit.editing) {
+      if (await edit.save({ image, text })) {
+        showToast("HeyPoint updated");
+        goBack();
+      }
+      return;
+    }
+    if (!recipient) return;
     const saved = await send({ lat, lng, recipientId: recipient.id, image, text });
     // On failure, stay on the card with the draft intact; the error shows above the buttons.
     if (!saved) return;
@@ -121,15 +125,23 @@ export default function ComposeScreen() {
       />
 
       <View style={styles.cardWrap}>
-        <HeyPointCard tab="sendTo" tabInput={recipientInput}>
+        {/* When editing, the tab just shows who it's for: the recipient can't change. */}
+        <HeyPointCard
+          tab="sendTo"
+          tabInput={edit.editing ? undefined : recipientInput}
+          name={edit.recipientName}
+        >
           {showSuggestions ? (
             <RecipientPicker options={suggestions} onSelect={handleSelect} />
           ) : null}
 
-          <ComposeImageBox uri={image?.uri ?? null} onPress={handlePickImage} />
+          <ComposeImageBox
+            uri={image?.uri ?? edit.original?.image_url ?? null}
+            onPress={handlePickImage}
+          />
           <ComposeTextBox value={text} onChangeText={setText} />
 
-          {!hasPin ? (
+          {!hasPin && !edit.editing ? (
             <Text style={textStyles.label}>
               No pin location. Go back and drop the pin again.
             </Text>
@@ -143,13 +155,13 @@ export default function ComposeScreen() {
 
           <View style={styles.actions}>
             <ActionButton
-              label="Delete"
-              variant="delete"
+              label={edit.editing ? "Cancel" : "Delete"}
+              variant={edit.editing ? "cancel" : "delete"}
               onPress={handleDelete}
               disabled={sending}
             />
             <ActionButton
-              label="Send"
+              label={edit.editing ? "Save" : "Send"}
               variant="send"
               onPress={handleSend}
               disabled={!canSend}

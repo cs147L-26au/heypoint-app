@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 
 import { colors, radius, spacing, textStyles } from "../theme";
 
-export type ActionButtonVariant = "delete" | "send" | "collect";
+export type ActionButtonVariant = "delete" | "cancel" | "send" | "collect";
 export type ActionButtonSize = "md" | "sm";
 
 type Props = {
@@ -19,6 +19,8 @@ type Props = {
 // Figma: Delete / Send on the compose card (163:1903), Collect on the view card (156:1903).
 const variants = {
   delete: { fill: colors.pink, border: colors.pinkBorder, icon: "delete", iconSide: "left" },
+  // Same look as delete without the trash icon, e.g. Cancel on the compose card in edit mode.
+  cancel: { fill: colors.pink, border: colors.pinkBorder, icon: null, iconSide: null },
   send: { fill: colors.yellow, border: colors.yellowBorder, icon: "arrow-right", iconSide: "right" },
   collect: { fill: colors.yellow, border: colors.yellowBorder, icon: null, iconSide: null },
 } as const;
