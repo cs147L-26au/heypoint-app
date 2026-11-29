@@ -33,7 +33,8 @@ export default function ComposeScreen() {
   const hasPin = Number.isFinite(lat) && Number.isFinite(lng);
   const edit = useEditHeyPoint(params.editId);
 
-  const { friends } = useFriends();
+  const { friends, loading: friendsLoading } = useFriends();
+  const noFriends = !friendsLoading && friends.length === 0;
   const [query, setQuery] = useState("");
   const [recipient, setRecipient] = useState<Friend | null>(null);
   /** A newly picked photo. When editing, null keeps the current one. */
@@ -43,8 +44,9 @@ export default function ComposeScreen() {
   const sending = sendBusy || edit.saving;
   const error = edit.editing ? (edit.error ?? edit.blocked) : sendError;
 
-  // Suggestions show while typing, until a friend is chosen.
-  const showSuggestions = !edit.editing && query.trim().length > 0 && recipient === null;
+  // Suggestions show while typing, until a friend is chosen; with no friends, "Add a friend first".
+  // Never when editing: the recipient is locked.
+  const showSuggestions = !edit.editing && recipient === null && (noFriends || query.trim().length > 0);
   const suggestions = showSuggestions ? matchFriends(friends, query) : [];
   // The photo is optional; text is required (a HeyPoint needs at least one of the two).
   const hasText = text.trim().length > 0;
@@ -132,7 +134,7 @@ export default function ComposeScreen() {
           name={edit.recipientName}
         >
           {showSuggestions ? (
-            <RecipientPicker options={suggestions} onSelect={handleSelect} />
+            <RecipientPicker options={suggestions} onSelect={handleSelect} noFriends={noFriends} />
           ) : null}
 
           <ComposeImageBox

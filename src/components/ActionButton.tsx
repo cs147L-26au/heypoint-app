@@ -14,6 +14,8 @@ type Props = {
   disabled?: boolean;
   /** Shows a spinner in place of the icon and ignores taps, e.g. while Send is saving. */
   loading?: boolean;
+  /** Overrides the size's fixed width, e.g. for longer labels like "Don't Remove". */
+  width?: number;
 };
 
 // Figma: Delete / Send on the compose card (163:1903), Collect on the view card (156:1903).
@@ -30,7 +32,15 @@ const sizes = {
   sm: { width: 84, height: 24, borderWidth: 1, icon: 14, text: textStyles.label },
 } as const;
 
-export function ActionButton({ label, onPress, variant, size = "md", disabled = false, loading = false }: Props) {
+export function ActionButton({
+  label,
+  onPress,
+  variant,
+  size = "md",
+  disabled = false,
+  loading = false,
+  width,
+}: Props) {
   const v = variants[variant];
   const s = sizes[size];
   const icon = loading ? (
@@ -48,7 +58,7 @@ export function ActionButton({ label, onPress, variant, size = "md", disabled = 
       style={({ pressed }) => [
         styles.base,
         {
-          width: s.width,
+          width: width ?? s.width,
           height: s.height,
           borderWidth: s.borderWidth,
           backgroundColor: v.fill,
