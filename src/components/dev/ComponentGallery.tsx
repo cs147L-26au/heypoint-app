@@ -95,9 +95,10 @@ export function ComponentGallery() {
       <Section title="InventoryTile">
         <View style={[wrap, { backgroundColor: colors.cyan, padding: spacing.lg }]}>
           <InventoryTile />
-          <InventoryTile imageUri={sampleUri} onPress={tap("tile with image")} />
+          <InventoryTile imageUri={sampleUri} date="11/29/26" onPress={tap("tile with image")} />
+          <InventoryTile textOnly date="11/29/26" onPress={tap("tile text only")} />
         </View>
-        <Label>90×85 · empty, and with an image (a sample local asset)</Label>
+        <Label>90×85 · empty, with an image (a sample local asset), and text only (smiley)</Label>
       </Section>
 
       <Section title="DomeButton">

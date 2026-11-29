@@ -1,4 +1,4 @@
-// Sends a composed HeyPoint: uploads its image, then saves the row.
+// Sends a composed HeyPoint: uploads its image if it has one, then saves the row.
 import { useState } from "react";
 
 import { useSession } from "../context/SessionContext";
@@ -12,7 +12,8 @@ export type HeyPointDraft = {
   lng: number;
   recipientId: string;
   /** From pickImage; its base64 data is what gets uploaded. */
-  image: PickedImage;
+  /** Optional; leave out (or null) to send text only. */
+  image?: PickedImage | null;
   text: string;
 };
 
@@ -37,7 +38,9 @@ export function useSendHeyPoint(): UseSendHeyPointResult {
     setSending(true);
     setError(null);
     try {
-      const imageUrl = await uploadImageData(draft.image.base64, draft.image.mimeType);
+      const imageUrl = draft.image
+        ? await uploadImageData(draft.image.base64, draft.image.mimeType)
+        : null;
       return await createHeyPoint({
         sender_id: userId,
         recipient_id: draft.recipientId,

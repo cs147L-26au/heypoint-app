@@ -45,15 +45,16 @@ export default function HeyPointScreen() {
         <View style={styles.cardWrap}>
           <HeyPointCard tab="exit" topRight={<TrashButton onPress={() => setConfirming(true)} />}>
             <View style={styles.body}>
-              <View style={styles.photo}>
-                {heypoint.image_url ? (
+              {/* No photo box at all for a text-only HeyPoint. */}
+              {heypoint.image_url ? (
+                <View style={styles.photo}>
                   <Image
                     source={{ uri: heypoint.image_url }}
                     style={StyleSheet.absoluteFill}
                     resizeMode="cover"
                   />
-                ) : null}
-              </View>
+                </View>
+              ) : null}
 
               <View style={styles.fromRow}>
                 <MaterialIcons
