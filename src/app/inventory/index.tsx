@@ -1,15 +1,18 @@
 // Inventory grid (Figma 163:1899): everything the current user has collected.
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import InventoryBox from "../../../assets/svg/icon-inventory-box.svg";
 import { BackButton } from "../../components/BackButton";
+import { InventoryFilters } from "../../components/InventoryFilters";
 import { InventoryTile } from "../../components/InventoryTile";
+import { useFriends, type Friend } from "../../hooks/useFriends";
 import { useHeyPoints } from "../../hooks/useHeyPoints";
-import { colors, fontSize, radius, spacing, textStyles } from "../../theme";
+import { inventoryDate, shortDate } from "../../lib/dates";
+import { colors, radius, spacing, textStyles } from "../../theme";
 
 const COLUMNS = 3;
 const MIN_SLOTS = 12; // Figma shows a 3 x 4 grid of slots
@@ -19,29 +22,40 @@ function toRows<T>(items: T[], size: number): T[][] {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, i * size + size));
 }
 
-function FilterChip({ icon, label }: { icon: "person-outline" | "calendar-today"; label: string }) {
-  return (
-    <View style={styles.chip} accessibilityLabel={`${label} filter (coming soon)`}>
-      <MaterialIcons name={icon} size={14} color={colors.ink} />
-      <Text style={styles.chipText}>{label}</Text>
-    </View>
-  );
-}
-
 export default function InventoryScreen() {
   const { collected, nameFor } = useHeyPoints();
+  const { friends } = useFriends();
   const [query, setQuery] = useState("");
+  const [from, setFrom] = useState<Friend | null>(null);
+  const [month, setMonth] = useState<number | null>(null);
+  const [year, setYear] = useState<number | null>(null);
 
+  // Years that have something in them, newest first (this year when the inventory is empty).
+  const years = useMemo(() => {
+    const set = new Set(collected.map((h) => inventoryDate(h).getFullYear()));
+    if (set.size === 0) set.add(new Date().getFullYear());
+    return [...set].sort((a, b) => b - a);
+  }, [collected]);
+
+  // Search, From, Month and Year all apply together.
   const q = query.trim().toLowerCase();
-  const shown = q
-    ? collected.filter((h) => `${h.text ?? ""} ${nameFor(h.sender_id)}`.toLowerCase().includes(q))
-    : collected;
+  const filtering = q !== "" || from !== null || month !== null || year !== null;
+  const shown = collected.filter((h) => {
+    const d = inventoryDate(h);
+    if (q && !`${h.text ?? ""} ${nameFor(h.sender_id)}`.toLowerCase().includes(q)) return false;
+    if (from && h.sender_id !== from.id) return false;
+    if (month !== null && d.getMonth() !== month) return false;
+    if (year !== null && d.getFullYear() !== year) return false;
+    return true;
+  });
   const slots = Math.max(MIN_SLOTS, Math.ceil(shown.length / COLUMNS) * COLUMNS);
   const tiles = [
     ...shown.map((h) => (
       <InventoryTile
         key={h.id}
         imageUri={h.image_url ?? undefined}
+        textOnly={!h.image_url}
+        date={shortDate(inventoryDate(h))}
         onPress={() => router.push({ pathname: "/inventory/[id]", params: { id: h.id } })}
       />
     )),
@@ -72,15 +86,21 @@ export default function InventoryScreen() {
               clearButtonMode="while-editing"
             />
           </View>
-          <View style={styles.chips}>
-            <FilterChip icon="person-outline" label="From" />
-            <FilterChip icon="calendar-today" label="Date" />
-          </View>
+          <InventoryFilters
+            friends={friends}
+            from={from}
+            onFromChange={setFrom}
+            month={month}
+            onMonthChange={setMonth}
+            year={year}
+            onYearChange={setYear}
+            years={years}
+          />
         </View>
 
         {shown.length === 0 ? (
           <Text style={[textStyles.label, styles.empty]}>
-            {q ? `No HeyPoints match "${query.trim()}".` : "Nothing collected yet. Walk up to a HeyPoint on the map to collect it."}
+            {filtering ? "No HeyPoints match these filters." : "Nothing collected yet. Walk up to a HeyPoint on the map to collect it."}
           </Text>
         ) : null}
 
@@ -121,17 +141,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   searchInput: { flex: 1, paddingVertical: 0, color: colors.ink },
-  chips: { flexDirection: "row", gap: spacing.lg },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.pill,
-    backgroundColor: colors.white,
-  },
-  chipText: { ...textStyles.label, fontSize: fontSize.sm },
   empty: { textAlign: "center", color: colors.ink },
   grid: { gap: spacing.xxl },
   gridRow: { flexDirection: "row", justifyContent: "space-between" },
