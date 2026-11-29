@@ -41,15 +41,16 @@ export default function ComposeScreen() {
   const lng = Number(params.lng);
   const hasPin = Number.isFinite(lat) && Number.isFinite(lng);
 
-  const { friends } = useFriends();
+  const { friends, loading: friendsLoading } = useFriends();
+  const noFriends = !friendsLoading && friends.length === 0;
   const [query, setQuery] = useState("");
   const [recipient, setRecipient] = useState<Friend | null>(null);
   const [image, setImage] = useState<PickedImage | null>(null);
   const [text, setText] = useState("");
   const { send, sending, error } = useSendHeyPoint();
 
-  // Suggestions show while typing, until a friend is chosen.
-  const showSuggestions = query.trim().length > 0 && recipient === null;
+  // Suggestions show while typing, until a friend is chosen; with no friends, "Add a friend first".
+  const showSuggestions = recipient === null && (noFriends || query.trim().length > 0);
   const suggestions = showSuggestions ? matchFriends(friends, query) : [];
   const canSend =
     hasPin && recipient !== null && image !== null && text.trim().length > 0;
@@ -123,7 +124,7 @@ export default function ComposeScreen() {
       <View style={styles.cardWrap}>
         <HeyPointCard tab="sendTo" tabInput={recipientInput}>
           {showSuggestions ? (
-            <RecipientPicker options={suggestions} onSelect={handleSelect} />
+            <RecipientPicker options={suggestions} onSelect={handleSelect} noFriends={noFriends} />
           ) : null}
 
           <ComposeImageBox uri={image?.uri ?? null} onPress={handlePickImage} />

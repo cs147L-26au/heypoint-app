@@ -1,37 +1,22 @@
-// The people the signed-in user can send a HeyPoint to.
-import { useEffect, useState } from "react";
-
-import { useSession } from "../context/SessionContext";
-import { fetchOtherProfiles } from "../lib/api/profiles";
+// The people the signed-in user can send a HeyPoint to: their accepted friends.
 import type { Profile } from "../types/heypoint";
+import { useFriendships } from "./useFriendships";
 
 export type Friend = Pick<Profile, "id" | "display_name">;
 
 export type UseFriendsResult = {
   friends: Friend[];
+  /** True until the friends list first loads, so compose doesn't flash "Add a friend first". */
+  loading: boolean;
 };
 
-/**
- * For now: everyone else who has picked a username, since friendships don't exist yet.
- * TODO(Sprint 2, friend flow): load accepted friends with fetchFriends(userId)
- * from lib/api, keeping this return shape so the compose screen doesn't change.
- */
 export function useFriends(): UseFriendsResult {
-  const { userId } = useSession();
-  const [friends, setFriends] = useState<Friend[]>([]);
-
-  useEffect(() => {
-    if (!userId) return setFriends([]);
-    let active = true;
-    fetchOtherProfiles(userId)
-      .then((people) => active && setFriends(people))
-      .catch((e) => console.warn(e instanceof Error ? e.message : e));
-    return () => {
-      active = false;
-    };
-  }, [userId]);
-
-  return { friends };
+  const { friends, loading } = useFriendships();
+  // display_name is set to the username on profile setup; fall back to the username anyway.
+  return {
+    friends: friends.map((p) => ({ id: p.id, display_name: p.display_name || p.username || "" })),
+    loading,
+  };
 }
 
 /** Friends whose name contains the typed text, ignoring case; names starting with it come first. */
