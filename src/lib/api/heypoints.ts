@@ -127,9 +127,9 @@ export async function hideHeyPoint(id: string, role: HeyPointRole): Promise<HeyP
 }
 
 /** What the sender can change after sending (Yinlin's task 11). */
-export type HeyPointEdits = Partial<Pick<HeyPoint, "text" | "image_url">>;
+export type HeyPointEdits = Partial<Pick<HeyPoint, "text" | "image_url" | "lat" | "lng">>;
 
-/** Saves new text or photo for a HeyPoint I sent. Only works until the recipient collects it. */
+/** Saves new text, photo or location for a HeyPoint I sent. Only works until the recipient collects it. */
 export async function updateHeyPoint(id: string, changes: HeyPointEdits): Promise<HeyPoint> {
   const { data, error } = await supabase
     .from("heypoints")

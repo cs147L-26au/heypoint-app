@@ -60,7 +60,28 @@ export function ComposeTextBox({ value, onChangeText }: TextBoxProps) {
   );
 }
 
+/** Goes to the map screen to move the pin; the draft is kept. */
+export function ComposeLocationButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.box, styles.location, pressed && styles.pressed]}
+    >
+      <MaterialIcons name="place" size={18} color={colors.ink} />
+      <Text style={textStyles.label}>Change location</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  location: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+  },
   box: { borderRadius: radius.sm, backgroundColor: colors.white, overflow: "hidden" },
   imageBox: { height: 120, alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", gap: spacing.xs },
