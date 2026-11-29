@@ -6,7 +6,9 @@ import { colors, radius, spacing } from "../theme";
 // "Send To" tab and BackButton's "tab" variant, so the two always look alike.
 export const TAB_WIDTH = 164;
 export const TAB_VISIBLE = 32; // how far the tab sticks out above the card
-export const TAB_TUCK = spacing.lg; // hidden behind the card, so the tab's bottom corners don't show
+// How far the tab runs down behind the card. Deeper than the card's corner curve plus the tab's own,
+// so the tab's straight edge shows past the card's rounded corner and its bottom corners stay hidden.
+export const TAB_TUCK = radius.card + radius.button;
 
 export const tabStyles = StyleSheet.create({
   tab: {

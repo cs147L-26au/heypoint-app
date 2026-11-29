@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   card: {
     ...outline,
     padding: spacing.lg,
-    paddingTop: spacing.xxl,
+    paddingTop: spacing.xxxl, // extra room above the content, so the card stands taller
     gap: spacing.lg,
     borderRadius: radius.card,
     backgroundColor: colors.cyan,

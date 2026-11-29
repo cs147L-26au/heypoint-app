@@ -58,7 +58,8 @@ export function ActionButton({ label, onPress, variant, size = "md", disabled = 
     >
       <View style={styles.row}>
         {v.iconSide === "left" && icon}
-        <Text style={s.text} numberOfLines={1}>
+        {/* Boldonse is wide: longer labels such as "Don't Delete" shrink to fit the button. */}
+        <Text style={s.text} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
           {label}
         </Text>
         {v.iconSide === "right" && icon}
