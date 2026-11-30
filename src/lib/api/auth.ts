@@ -38,6 +38,12 @@ export async function signOut(): Promise<void> {
   if (error) throw new Error(`Couldn't sign out: ${error.message}`);
 }
 
+/** Changes the signed-in user's password (6+ characters). */
+export async function updatePassword(password: string): Promise<void> {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw new Error(`Couldn't change your password: ${error.message}`);
+}
+
 export async function getProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase.from("profiles").select().eq("id", userId).maybeSingle();
   if (error) throw new Error(`Couldn't load your profile: ${error.message}`);
