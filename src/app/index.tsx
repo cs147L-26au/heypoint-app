@@ -10,6 +10,7 @@ import { DomeButton } from "../components/DomeButton";
 import { HeyPointMarkers } from "../components/HeyPointMarkers";
 import { InventoryChip } from "../components/InventoryChip";
 import { LocationErrorCard } from "../components/LocationErrorCard";
+import { ProfileChip } from "../components/ProfileChip";
 import { RecenterButton } from "../components/RecenterButton";
 import { UnlockCircle } from "../components/UnlockCircle";
 import { UserDot } from "../components/UserDot";
@@ -215,6 +216,9 @@ export default function HomeScreen() {
       <View style={[styles.chip, { bottom: chipBottom }]}>
         <InventoryChip onPress={() => router.push("/inventory")} />
       </View>
+      <View style={[styles.profileChip, { bottom: chipBottom }]}>
+        <ProfileChip onPress={() => router.push("/friends")} />
+      </View>
 
       <DomeButton variant="add" onPress={openPinDrop} />
     </View>
@@ -241,4 +245,5 @@ const styles = StyleSheet.create({
   },
   recenter: { position: "absolute", right: spacing.lg },
   chip: { position: "absolute", right: 0 },
+  profileChip: { position: "absolute", left: 0 },
 });

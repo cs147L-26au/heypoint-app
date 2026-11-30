@@ -8,6 +8,8 @@ export type TrashButtonSize = "sm" | "md";
 type Props = {
   onPress: () => void;
   size?: TrashButtonSize;
+  /** What screen readers say. Defaults to "Delete HeyPoint". */
+  accessibilityLabel?: string;
 };
 
 // Figma: sm on the view card (156:1903, ~32 px), md on the inventory detail (163:1907, 44 px).
@@ -16,13 +18,13 @@ const sizes = {
   md: { box: 44, icon: 24 },
 } as const;
 
-export function TrashButton({ onPress, size = "sm" }: Props) {
+export function TrashButton({ onPress, size = "sm", accessibilityLabel = "Delete HeyPoint" }: Props) {
   const s = sizes[size];
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Delete HeyPoint"
+      accessibilityLabel={accessibilityLabel}
       hitSlop={spacing.sm}
       style={({ pressed }) => [styles.base, { width: s.box, height: s.box }, pressed && styles.pressed]}
     >
