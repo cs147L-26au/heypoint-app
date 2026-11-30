@@ -1,10 +1,11 @@
 import { Stack, router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Platform, StyleSheet, View } from "react-native";
 import MapView, { type MapPressEvent, type Region } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BadgeToggleButton } from "../components/BadgeToggleButton";
+import { DevControls } from "../components/DevControls";
 import { DistanceBadge } from "../components/DistanceBadge";
 import { DomeButton } from "../components/DomeButton";
 import { HeyPointMarkers } from "../components/HeyPointMarkers";
@@ -14,13 +15,11 @@ import { ProfileChip } from "../components/ProfileChip";
 import { RecenterButton } from "../components/RecenterButton";
 import { UnlockCircle } from "../components/UnlockCircle";
 import { UserDot } from "../components/UserDot";
-import { useSession } from "../context/SessionContext";
 import { useBadgeTarget } from "../hooks/useBadgeTarget";
 import { useLocation, type LocationCoords } from "../hooks/useLocation";
 import { useHeyPoints } from "../hooks/useHeyPoints";
-import { useTestPin } from "../hooks/useTestPin";
 import { MAP_PROVIDER } from "../lib/mapStyle";
-import { colors, radius, spacing, textStyles } from "../theme";
+import { colors, spacing } from "../theme";
 
 // Stanford Main Quad, shown until the first location fix arrives.
 const MAIN_QUAD: Region = {
@@ -40,20 +39,9 @@ export default function HomeScreen() {
   const followingRef = useRef(following);
   followingRef.current = following;
 
-  const {
-    undiscovered: savedUndiscovered,
-    collected,
-    created,
-    refresh,
-  } = useHeyPoints();
+  const { undiscovered, collected, created, refresh } = useHeyPoints();
   // Reload whenever the map comes back into view, to pick up HeyPoints friends sent meanwhile.
   useFocusEffect(useCallback(() => void refresh(), [refresh]));
-  const { testPins, addTestPin } = useTestPin();
-  const { signOut } = useSession();
-  const undiscovered = useMemo(
-    () => [...savedUndiscovered, ...testPins],
-    [savedUndiscovered, testPins],
-  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showBadge, setShowBadge] = useState(true);
   const badge = useBadgeTarget(coords, selectedId, {
@@ -159,10 +147,7 @@ export default function HomeScreen() {
 
       {badge && !error ? (
         <View style={[styles.badgeToggle, { top: insets.top + spacing.sm }]}>
-          <BadgeToggleButton
-            on={showBadge}
-            onPress={() => setShowBadge((v) => !v)}
-          />
+          <BadgeToggleButton on={showBadge} onPress={() => setShowBadge((v) => !v)} />
         </View>
       ) : null}
 
@@ -174,41 +159,13 @@ export default function HomeScreen() {
 
       {/* Development only: hidden in preview and production builds. */}
       {__DEV__ ? (
-        <View
-          style={[
-            styles.devRow,
-            { top: insets.top + spacing.xxxl + spacing.xl },
-          ]}
-        >
-          <Pressable
-            onPress={() => router.push("/dev")}
-            accessibilityRole="link"
-            style={styles.devLink}
-          >
-            <Text style={textStyles.label}>Dev</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => coords && addTestPin(coords)}
-            disabled={!coords}
-            accessibilityRole="button"
-            style={[styles.devLink, !coords && styles.disabled]}
-          >
-            <Text style={textStyles.label}>Test pin</Text>
-          </Pressable>
-          {/* TEMPORARY until task 4b adds a real sign-out: switch between test accounts. */}
-          <Pressable onPress={() => void signOut()} accessibilityRole="button" style={styles.devLink}>
-            <Text style={textStyles.label}>Sign out</Text>
-          </Pressable>
+        <View style={[styles.devRow, { top: insets.top + spacing.xxxl + spacing.xl }]}>
+          <DevControls />
         </View>
       ) : null}
 
       {coords ? (
-        <View
-          style={[
-            styles.recenter,
-            { bottom: chipBottom + CHIP_HEIGHT + spacing.md },
-          ]}
-        >
+        <View style={[styles.recenter, { bottom: chipBottom + CHIP_HEIGHT + spacing.md }]}>
           <RecenterButton onPress={handleRecenter} />
         </View>
       ) : null}
@@ -230,19 +187,7 @@ const styles = StyleSheet.create({
   errorWrap: { position: "absolute", left: spacing.lg, right: spacing.lg },
   badgeWrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   badgeToggle: { position: "absolute", right: spacing.lg },
-  devRow: {
-    position: "absolute",
-    left: spacing.lg,
-    alignItems: "flex-start",
-    gap: spacing.sm,
-  },
-  disabled: { opacity: 0.5 },
-  devLink: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    backgroundColor: colors.white,
-    borderRadius: radius.button,
-  },
+  devRow: { position: "absolute", left: spacing.lg },
   recenter: { position: "absolute", right: spacing.lg },
   chip: { position: "absolute", right: 0 },
   profileChip: { position: "absolute", left: 0 },
