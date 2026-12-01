@@ -2,24 +2,17 @@ import { Stack, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import MapView, { type MapPressEvent, type Region } from "react-native-maps";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BadgeToggleButton } from "../components/BadgeToggleButton";
-import { DevControls } from "../components/DevControls";
-import { DistanceBadge } from "../components/DistanceBadge";
-import { DomeButton } from "../components/DomeButton";
 import { HeyPointMarkers } from "../components/HeyPointMarkers";
-import { InventoryChip } from "../components/InventoryChip";
-import { LocationErrorCard } from "../components/LocationErrorCard";
-import { ProfileChip } from "../components/ProfileChip";
-import { RecenterButton } from "../components/RecenterButton";
+import { MapOverlay } from "../components/MapOverlay";
+import { TooFarPopup } from "../components/TooFarPopup";
 import { UnlockCircle } from "../components/UnlockCircle";
 import { UserDot } from "../components/UserDot";
-import { useBadgeTarget } from "../hooks/useBadgeTarget";
-import { useLocation, type LocationCoords } from "../hooks/useLocation";
 import { useHeyPoints } from "../hooks/useHeyPoints";
+import { useLocation, type LocationCoords } from "../hooks/useLocation";
+import { useProximity } from "../hooks/useProximity";
 import { MAP_PROVIDER } from "../lib/mapStyle";
-import { colors, spacing } from "../theme";
+import { colors } from "../theme";
 
 // Stanford Main Quad, shown until the first location fix arrives.
 const MAIN_QUAD: Region = {
@@ -28,10 +21,8 @@ const MAIN_QUAD: Region = {
   latitudeDelta: 0.005,
   longitudeDelta: 0.005,
 };
-const CHIP_HEIGHT = 50;
 
 export default function HomeScreen() {
-  const insets = useSafeAreaInsets();
   const { coords, error } = useLocation();
   const mapRef = useRef<MapView>(null);
   const didFirstFix = useRef(false);
@@ -42,20 +33,12 @@ export default function HomeScreen() {
   const { undiscovered, collected, created, refresh } = useHeyPoints();
   // Reload whenever the map comes back into view, to pick up HeyPoints friends sent meanwhile.
   useFocusEffect(useCallback(() => void refresh(), [refresh]));
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showBadge, setShowBadge] = useState(true);
-  const badge = useBadgeTarget(coords, selectedId, {
+  const { badge, handleSelect, clearSelection, locked } = useProximity(coords, {
     undiscovered,
     collected,
     created,
   });
-
-  // Tapping a pin selects it (for the distance badge) and opens its card.
-  // TODO(Sprint 2, Lisa): only open it within UNLOCK_RADIUS_M; farther away, show the locked card.
-  const handleSelect = (id: string) => {
-    setSelectedId(id);
-    router.push({ pathname: "/heypoint/[id]", params: { id } });
-  };
 
   // Pass my current location so pin drop can place the pin right away (no wait for a new fix).
   const openPinDrop = () =>
@@ -68,7 +51,7 @@ export default function HomeScreen() {
   // On iPhone a marker tap also fires the map's onPress, with action "marker-press".
   const handleMapPress = (e: MapPressEvent) => {
     if (e.nativeEvent.action === "marker-press") return;
-    setSelectedId(null);
+    clearSelection();
   };
 
   const goTo = (c: LocationCoords) =>
@@ -103,8 +86,6 @@ export default function HomeScreen() {
     if (coords) goTo(coords);
   };
 
-  const chipBottom = insets.bottom + spacing.xxxl + spacing.xl;
-
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -136,59 +117,28 @@ export default function HomeScreen() {
         />
       </MapView>
 
-      {badge && showBadge && !error ? (
-        <View
-          pointerEvents="none"
-          style={[styles.badgeWrap, { top: insets.top + spacing.sm }]}
-        >
-          <DistanceBadge meters={badge.meters} label={badge.label} />
-        </View>
-      ) : null}
+      <MapOverlay
+        hasLocation={!!coords}
+        error={error}
+        badge={badge}
+        showBadge={showBadge}
+        onToggleBadge={() => setShowBadge((v) => !v)}
+        onRecenter={handleRecenter}
+        onAddPin={openPinDrop}
+      />
 
-      {badge && !error ? (
-        <View style={[styles.badgeToggle, { top: insets.top + spacing.sm }]}>
-          <BadgeToggleButton on={showBadge} onPress={() => setShowBadge((v) => !v)} />
-        </View>
-      ) : null}
-
-      {error ? (
-        <View style={[styles.errorWrap, { top: insets.top + spacing.sm }]}>
-          <LocationErrorCard message={error} />
-        </View>
-      ) : null}
-
-      {/* Development only: hidden in preview and production builds. */}
-      {__DEV__ ? (
-        <View style={[styles.devRow, { top: insets.top + spacing.xxxl + spacing.xl }]}>
-          <DevControls />
-        </View>
-      ) : null}
-
-      {coords ? (
-        <View style={[styles.recenter, { bottom: chipBottom + CHIP_HEIGHT + spacing.md }]}>
-          <RecenterButton onPress={handleRecenter} />
-        </View>
-      ) : null}
-
-      <View style={[styles.chip, { bottom: chipBottom }]}>
-        <InventoryChip onPress={() => router.push("/inventory")} />
-      </View>
-      <View style={[styles.profileChip, { bottom: chipBottom }]}>
-        <ProfileChip onPress={() => router.push("/friends")} />
-      </View>
-
-      <DomeButton variant="add" onPress={openPinDrop} />
+      {/* Last child, so it covers the whole screen (see Popup). */}
+      <TooFarPopup
+        visible={!!locked}
+        meters={locked?.meters ?? null}
+        inRange={locked?.inRange ?? false}
+        onDismiss={() => locked?.dismiss()}
+        onOpen={() => locked?.open()}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.cyan },
-  errorWrap: { position: "absolute", left: spacing.lg, right: spacing.lg },
-  badgeWrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
-  badgeToggle: { position: "absolute", right: spacing.lg },
-  devRow: { position: "absolute", left: spacing.lg },
-  recenter: { position: "absolute", right: spacing.lg },
-  chip: { position: "absolute", right: 0 },
-  profileChip: { position: "absolute", left: 0 },
 });
