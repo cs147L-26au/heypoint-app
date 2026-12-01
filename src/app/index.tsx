@@ -14,7 +14,8 @@ import { useProximity } from "../hooks/useProximity";
 import { MAP_PROVIDER } from "../lib/mapStyle";
 import { colors } from "../theme";
 
-// Stanford Main Quad, shown until the first location fix arrives.
+const FIX_WAIT_MS = 3000;
+// Stanford Main Quad: the fallback when there is no location, and the zoom level for the map.
 const MAIN_QUAD: Region = {
   latitude: 37.4275,
   longitude: -122.1697,
@@ -23,7 +24,17 @@ const MAIN_QUAD: Region = {
 };
 
 export default function HomeScreen() {
-  const { coords, error } = useLocation();
+  const { coords, lastKnown, error } = useLocation();
+  // Where the map first opens: my location, or Main Quad if there is no fix (error or slow GPS).
+  const [initialRegion, setInitialRegion] = useState<Region | null>(null);
+  useEffect(() => {
+    if (initialRegion) return;
+    const start = coords ?? lastKnown;
+    if (start) return setInitialRegion({ ...MAIN_QUAD, latitude: start.latitude, longitude: start.longitude });
+    if (error) return setInitialRegion(MAIN_QUAD);
+    const t = setTimeout(() => setInitialRegion(MAIN_QUAD), FIX_WAIT_MS);
+    return () => clearTimeout(t);
+  }, [coords, lastKnown, error, initialRegion]);
   const mapRef = useRef<MapView>(null);
   const didFirstFix = useRef(false);
   const [following, setFollowing] = useState(true);
@@ -89,33 +100,35 @@ export default function HomeScreen() {
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ headerShown: false }} />
-      <MapView
-        ref={mapRef}
-        style={StyleSheet.absoluteFill}
-        provider={MAP_PROVIDER}
-        initialRegion={MAIN_QUAD}
-        showsUserLocation={Platform.OS !== "android"}
-        followsUserLocation={following}
-        showsMyLocationButton={false}
-        toolbarEnabled={false}
-        showsCompass={false}
-        showsBuildings={false}
-        pitchEnabled={false}
-        zoomControlEnabled={false}
-        onPanDrag={handlePanDrag}
-        onPress={handleMapPress}
-      >
-        {coords ? <UnlockCircle coords={coords} /> : null}
-        {coords && Platform.OS === "android" ? (
-          <UserDot coords={coords} />
-        ) : null}
-        <HeyPointMarkers
-          undiscovered={undiscovered}
-          collected={collected}
-          created={created}
-          onSelect={handleSelect}
-        />
-      </MapView>
+      {initialRegion ? (
+        <MapView
+          ref={mapRef}
+          style={StyleSheet.absoluteFill}
+          provider={MAP_PROVIDER}
+          initialRegion={initialRegion}
+          showsUserLocation={Platform.OS !== "android"}
+          followsUserLocation={following}
+          showsMyLocationButton={false}
+          toolbarEnabled={false}
+          showsCompass={false}
+          showsBuildings={false}
+          pitchEnabled={false}
+          zoomControlEnabled={false}
+          onPanDrag={handlePanDrag}
+          onPress={handleMapPress}
+        >
+          {coords ? <UnlockCircle coords={coords} /> : null}
+          {coords && Platform.OS === "android" ? (
+            <UserDot coords={coords} />
+          ) : null}
+          <HeyPointMarkers
+            undiscovered={undiscovered}
+            collected={collected}
+            created={created}
+            onSelect={handleSelect}
+          />
+        </MapView>
+      ) : null}
 
       <MapOverlay
         hasLocation={!!coords}
