@@ -23,6 +23,7 @@ export function TooFarPopup({ visible, meters, inRange, onDismiss, onOpen }: Pro
       visible={visible}
       onDismiss={onDismiss}
       actionsAlign="center"
+      dismissOnOutsidePress={false}
       actions={
         <ActionButton
           label={inRange ? "Open" : "OK"}

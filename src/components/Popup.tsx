@@ -13,6 +13,8 @@ type Props = {
   actions: ReactNode;
   /** Two buttons sit apart by default; "center" is for a single button. */
   actionsAlign?: "space-between" | "center";
+  /** A tap outside the card calls onDismiss (default). false: only the buttons close it. */
+  dismissOnOutsidePress?: boolean;
 };
 
 // Shared card for popups. Modeled on the "Delete Confirm" component (296:6245), drawn at 2x
@@ -25,7 +27,14 @@ const CARD_WIDTH = 290;
 const MESSAGE_HEIGHT = 244;
 const FADE_IN_MS = 150;
 
-export function Popup({ visible, onDismiss, children, actions, actionsAlign = "space-between" }: Props) {
+export function Popup({
+  visible,
+  onDismiss,
+  children,
+  actions,
+  actionsAlign = "space-between",
+  dismissOnOutsidePress = true,
+}: Props) {
   const opacity = useRef(new Animated.Value(0)).current;
   // Latest onDismiss, so a screen re-render (new inline function) doesn't restart the fade.
   const dismissRef = useRef(onDismiss);
@@ -47,8 +56,13 @@ export function Popup({ visible, onDismiss, children, actions, actionsAlign = "s
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { opacity }]} accessibilityViewIsModal>
-      {/* Transparent backdrop: tapping outside the card dismisses. */}
-      <Pressable style={styles.backdrop} onPress={onDismiss} accessibilityLabel="Dismiss">
+      {/* Transparent backdrop: it blocks the map and buttons behind; tapping it dismisses if allowed. */}
+      <Pressable
+        style={styles.backdrop}
+        onPress={dismissOnOutsidePress ? onDismiss : undefined}
+        accessibilityLabel={dismissOnOutsidePress ? "Dismiss" : undefined}
+        accessible={dismissOnOutsidePress}
+      >
         {/* Swallows taps on the card so they don't reach the backdrop. */}
         <Pressable style={styles.card} onPress={() => {}} accessible={false}>
           <View style={styles.messageBox}>{children}</View>
