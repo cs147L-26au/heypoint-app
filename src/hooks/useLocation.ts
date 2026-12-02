@@ -12,6 +12,8 @@ export type PermissionStatus = "undetermined" | "granted" | "denied";
 export type UseLocationResult = {
   /** null until the first fix arrives. */
   coords: LocationCoords | null;
+  /** Cached position (maybe stale) for centering the map before the first fix; not for distances. */
+  lastKnown: { latitude: number; longitude: number } | null;
   /** Degrees from north; null when unknown (often the case when standing still). */
   heading: number | null;
   permissionStatus: PermissionStatus;
@@ -30,6 +32,7 @@ function messageOf(e: unknown): string {
 export function useLocation(): UseLocationResult {
   const [coords, setCoords] = useState<LocationCoords | null>(null);
   const [heading, setHeading] = useState<number | null>(null);
+  const [lastKnown, setLastKnown] = useState<{ latitude: number; longitude: number } | null>(null);
   const [permissionStatus, setPermissionStatus] = useState<PermissionStatus>("undetermined");
   const [error, setError] = useState<string | null>(null);
 
@@ -54,6 +57,12 @@ export function useLocation(): UseLocationResult {
           return;
         }
         setPermissionStatus("granted");
+
+        // Cached position, available right away: only for centering the map before the first
+        // fix. Kept out of `coords` because it can be stale (unlock checks must not use it).
+        const cached = await Location.getLastKnownPositionAsync().catch(() => null);
+        if (!active) return;
+        if (cached) setLastKnown(cached.coords);
 
         const sub = await Location.watchPositionAsync(
           { accuracy: Location.Accuracy.Balanced, distanceInterval: 5 },
@@ -81,5 +90,5 @@ export function useLocation(): UseLocationResult {
     };
   }, []);
 
-  return { coords, heading, permissionStatus, error };
+  return { coords, lastKnown, heading, permissionStatus, error };
 }
