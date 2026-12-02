@@ -1,4 +1,6 @@
 export const UNLOCK_RADIUS_M = 30;
+/** A pin that unlocked stays unlocked until you are this much farther than UNLOCK_RADIUS_M (GPS jitter). */
+export const UNLOCK_BUFFER_M = 5;
 
 export type LatLng = { latitude: number; longitude: number };
 
@@ -11,12 +13,18 @@ export function distanceMeters(a: LatLng, b: LatLng): number {
   const dLng = toRad(b.longitude - a.longitude);
   const h =
     Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLng / 2) ** 2;
+    Math.cos(toRad(a.latitude)) *
+      Math.cos(toRad(b.latitude)) *
+      Math.sin(dLng / 2) ** 2;
   return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 /** Closed ring of points around a center, e.g. to draw a circle outline as a dashed polyline. */
-export function circlePoints(center: LatLng, radiusM: number, steps = 72): LatLng[] {
+export function circlePoints(
+  center: LatLng,
+  radiusM: number,
+  steps = 72,
+): LatLng[] {
   const dLat = radiusM / ((EARTH_RADIUS_M * Math.PI) / 180);
   const dLng = dLat / Math.cos(toRad(center.latitude));
   return Array.from({ length: steps + 1 }, (_, i) => {

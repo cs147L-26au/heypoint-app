@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 
 import { colors, radius, spacing, textStyles } from "../theme";
 
-export type ActionButtonVariant = "delete" | "cancel" | "send" | "collect";
+export type ActionButtonVariant = "delete" | "cancel" | "send" | "collect" | "info";
 export type ActionButtonSize = "md" | "sm";
 
 type Props = {
@@ -25,6 +25,8 @@ const variants = {
   cancel: { fill: colors.pink, border: colors.pinkBorder, icon: null, iconSide: null },
   send: { fill: colors.yellow, border: colors.yellowBorder, icon: "arrow-right", iconSide: "right" },
   collect: { fill: colors.yellow, border: colors.yellowBorder, icon: null, iconSide: null },
+  // Cyan, e.g. OK on the Location Access card.
+  info: { fill: colors.cyan, border: colors.cyan, icon: null, iconSide: null },
 } as const;
 
 const sizes = {
