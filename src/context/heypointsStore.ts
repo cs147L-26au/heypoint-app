@@ -145,6 +145,22 @@ export function createHeyPoint(input: NewHeyPoint): Promise<HeyPoint> {
   });
 }
 
+/** Saves new text or photo for a HeyPoint I sent and updates my created list. Throws on failure;
+ *  if it was collected meanwhile, the lists reload so the card shows that. */
+export function editHeyPoint(id: string, changes: api.HeyPointEdits): Promise<HeyPoint> {
+  const me = userId;
+  return localChange(id, async () => {
+    try {
+      const heypoint = await api.updateHeyPoint(id, changes);
+      setFor(me, (s) => ({ created: upsert(s.created, heypoint) }));
+      return heypoint;
+    } catch (e) {
+      reloadWhenDone = true;
+      throw e;
+    }
+  });
+}
+
 /** Shows it as collected right away, then saves. Puts it back on the map if saving fails. */
 export function collectHeyPoint(id: string): Promise<void> {
   const me = userId;

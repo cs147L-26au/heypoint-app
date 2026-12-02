@@ -17,6 +17,8 @@ export type HeyPointsState = UseHeyPointsResult & {
   error: string | null;
   /** Reloads all three lists. Screens call it on focus as a backup to Realtime. */
   refresh: () => Promise<void>;
+  /** Saves new text or photo for a HeyPoint I sent, until it's collected. Throws on failure. */
+  editHeyPoint: typeof store.editHeyPoint;
   /** Display name for a user id, or "Someone" while it loads. */
   nameFor: (id: string) => string;
   avatarFor: (id: string) => string | null;
@@ -47,6 +49,7 @@ export function HeyPointsProvider({ children }: { children: ReactNode }) {
       collectHeyPoint: store.collectHeyPoint,
       deleteHeyPoint: store.deleteHeyPoint,
       createHeyPoint: store.createHeyPoint,
+      editHeyPoint: store.editHeyPoint,
       refresh: store.refreshHeyPoints,
       nameFor,
       avatarFor,

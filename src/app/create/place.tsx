@@ -1,6 +1,9 @@
 // Place-pin screen (Figma 129:9977, confirm dome 129:9967). Opened from the Add HeyPoint dome on
 // the home map. The pin stays fixed at the center of the screen; you move the map under it, and
 // Confirm passes the spot under the pin's tip to compose.
+// Also opened from the compose card's "Change location": for a new HeyPoint this screen is still
+// under the card, so going back shows it again; for an edit (editId), it opens on the saved spot
+// and Confirm returns to the edit card. The location goes through useComposeDraft either way.
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Image, Platform, StyleSheet, View } from "react-native";
@@ -11,6 +14,7 @@ import { DomeButton } from "../../components/DomeButton";
 import { DragDropBanner } from "../../components/DragDropBanner";
 import { LocationErrorCard } from "../../components/LocationErrorCard";
 import { UserDot } from "../../components/UserDot";
+import { resetDraft, updateDraft } from "../../hooks/useComposeDraft";
 import { useLocation } from "../../hooks/useLocation";
 import { MAP_PROVIDER } from "../../lib/mapStyle";
 import { colors, spacing } from "../../theme";
@@ -37,13 +41,21 @@ const regionAt = (c: LatLng) => ({ latitude: c.latitude, longitude: c.longitude,
 
 export default function PlaceScreen() {
   const insets = useSafeAreaInsets();
-  // The home map passes my location as lat and lng, so the pin can appear right away.
-  const params = useLocalSearchParams<{ lat?: string; lng?: string }>();
-  const start = toLatLng(params.lat, params.lng);
+  // The home map passes my location as lat and lng, so the pin can appear right away. When
+  // editing, lat and lng are the HeyPoint's saved spot, used exactly (no offset).
+  const params = useLocalSearchParams<{ lat?: string; lng?: string; editId?: string }>();
+  const editId = params.editId;
+  const given = toLatLng(params.lat, params.lng);
+  const start = given && !editId ? pinNear(given) : given;
   const { coords, error } = useLocation();
   const mapRef = useRef<MapView>(null);
   // The spot under the pin's tip, i.e. the map's center. Null until the map is on my location.
-  const [center, setCenter] = useState<LatLng | null>(() => (start ? pinNear(start) : null));
+  const [center, setCenter] = useState<LatLng | null>(start);
+
+  // A new HeyPoint starts with an empty draft. (Coming back from the card doesn't reopen this screen.)
+  useEffect(() => {
+    if (!editId) resetDraft();
+  }, [editId]);
   // False until the map has been moved to me, so the default world view is never taken as a spot.
   const placed = useRef(start !== null);
   // False while the compose card is open over this screen: the banner and Confirm dome hide,
@@ -84,11 +96,10 @@ export default function PlaceScreen() {
 
   const handleConfirm = () => {
     if (!center) return;
-    // Router params are strings; compose turns them back into numbers.
-    router.push({
-      pathname: "/create/compose",
-      params: { lat: String(center.latitude), lng: String(center.longitude) },
-    });
+    updateDraft({ lat: center.latitude, lng: center.longitude });
+    // Editing: back to the edit card, keeping the rest of the edit in progress.
+    if (editId) router.replace({ pathname: "/create/compose", params: { editId, fromPlace: "1" } });
+    else router.push("/create/compose");
   };
 
   return (
@@ -97,7 +108,7 @@ export default function PlaceScreen() {
         ref={mapRef}
         style={StyleSheet.absoluteFill}
         provider={MAP_PROVIDER}
-        initialRegion={start ? regionAt(pinNear(start)) : undefined}
+        initialRegion={start ? regionAt(start) : undefined}
         onMapReady={() => placed.current && animateLift(false)}
         onRegionChange={handleRegionChange}
         onRegionChangeComplete={handleRegionChangeComplete}

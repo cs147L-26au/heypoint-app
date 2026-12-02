@@ -1,7 +1,7 @@
 // View card (Figma 156:1903): a HeyPoint someone left for you, or one you sent. Presented as a
 // transparent modal over the map (src/app/_layout.tsx). Collect and Trash save to Supabase.
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Image, StyleSheet, Text, View } from "react-native";
 
@@ -38,6 +38,8 @@ export default function HeyPointScreen() {
   };
   const collect = () => run(() => hp.collectHeyPoint(id));
   const trash = () => list && run(() => hp.deleteHeyPoint(id, list));
+  // Replace this card with the compose card in edit mode, so the two don't stack.
+  const edit = () => router.replace({ pathname: "/create/compose", params: { editId: id } });
 
   return (
     <View style={styles.backdrop}>
@@ -79,6 +81,12 @@ export default function HeyPointScreen() {
                       size="sm"
                       onPress={collect}
                     />
+                  </View>
+                ) : null}
+                {/* Task 11: the sender can edit until it's collected. Same spot as Collect. */}
+                {sentByMe && !heypoint.collected_at ? (
+                  <View style={styles.collect}>
+                    <ActionButton label="Edit" variant="collect" size="sm" onPress={edit} />
                   </View>
                 ) : null}
               </View>
