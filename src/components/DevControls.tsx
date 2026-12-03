@@ -3,16 +3,14 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { useSession } from "../context/SessionContext";
 import { colors, radius, spacing, textStyles } from "../theme";
 
 const TOGGLE_SIZE = 28;
 const ICON_SIZE = 16;
 
-// TEMPORARY, development only: the Dev screen link and a quick Sign out. The small toggle
-// above them hides both so demo recordings look clean. Remove before release.
+// TEMPORARY, development only: the Dev screen link. The small toggle above it hides it so demo
+// recordings look clean. Remove before release. (Sign out is on the Profile screen now.)
 export function DevControls() {
-  const { signOut } = useSession();
   const [visible, setVisible] = useState(true);
 
   return (
@@ -28,14 +26,9 @@ export function DevControls() {
         <MaterialIcons name={visible ? "code" : "code-off"} size={ICON_SIZE} color={colors.ink} />
       </Pressable>
       {visible ? (
-        <>
-          <Pressable onPress={() => router.push("/dev")} accessibilityRole="link" style={styles.link}>
-            <Text style={textStyles.label}>Dev</Text>
-          </Pressable>
-          <Pressable onPress={() => void signOut()} accessibilityRole="button" style={styles.link}>
-            <Text style={textStyles.label}>Sign out</Text>
-          </Pressable>
-        </>
+        <Pressable onPress={() => router.push("/dev")} accessibilityRole="link" style={styles.link}>
+          <Text style={textStyles.label}>Dev</Text>
+        </Pressable>
       ) : null}
     </View>
   );

@@ -3,7 +3,7 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ActionButton } from "../components/ActionButton";
@@ -12,6 +12,7 @@ import { ConfirmPopup } from "../components/ConfirmPopup";
 import { FriendRow } from "../components/FriendRow";
 import { FriendSearch } from "../components/FriendSearch";
 import { ProfileFields } from "../components/ProfileFields";
+import { useSession } from "../context/SessionContext";
 import { useFriendships } from "../hooks/useFriendships";
 import { showToast } from "../lib/toast";
 import type { Profile } from "../types/heypoint";
@@ -20,6 +21,7 @@ import { colors, radius, spacing, textStyles } from "../theme";
 export default function FriendsScreen() {
   const f = useFriendships();
   const { refresh } = f;
+  const { signOut } = useSession();
   const [removing, setRemoving] = useState<Profile | null>(null);
 
   // Pick up requests people sent while this screen was closed.
@@ -42,6 +44,10 @@ export default function FriendsScreen() {
 
   // Errors show in f.error at the top of the list, so these only need to not crash.
   const respond = (p: Profile, accept: boolean) => f.respond(p.id, accept).catch(() => {});
+
+  const handleSignOut = () => {
+    signOut().catch(() => showToast("Couldn't sign out. Try again."));
+  };
 
   // Close the popup right away; the row disappears when the list reloads.
   const confirmRemove = () => {
@@ -99,6 +105,16 @@ export default function FriendsScreen() {
               Waiting on: {f.sent.map((p) => p.username).join(", ")}
             </Text>
           ) : null}
+
+          {/* Signing out sends me to the Welcome screen (the guard in _layout.tsx). */}
+          <Pressable
+            onPress={handleSignOut}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}
+          >
+            <MaterialIcons name="logout" size={20} color={colors.ink} />
+            <Text style={textStyles.button}>Sign Out</Text>
+          </Pressable>
         </ScrollView>
 
         <View style={styles.bottom}>
@@ -143,5 +159,19 @@ const styles = StyleSheet.create({
     borderColor: colors.pink,
     backgroundColor: colors.white,
   },
+  signOut: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    height: 48,
+    marginTop: spacing.xl,
+    borderRadius: radius.button,
+    // Same as the Delete buttons (ActionButton "delete").
+    borderWidth: 2,
+    borderColor: colors.pinkBorder,
+    backgroundColor: colors.pink,
+  },
+  pressed: { opacity: 0.7 },
   bottom: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.sm },
 });
