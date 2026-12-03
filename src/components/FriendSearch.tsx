@@ -5,6 +5,7 @@ import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, Vi
 import NotificationFace from "../../assets/svg/notification-face.svg";
 import type { Profile } from "../types/heypoint";
 import { colors, radius, spacing, textStyles } from "../theme";
+import { FriendAvatar } from "./FriendRow";
 
 type Props = {
   /** Looks up usernames that start with the text. */
@@ -93,7 +94,7 @@ export function FriendSearch({ search, onAdd, statusOf }: Props) {
               accessibilityRole="menuitem"
               style={({ pressed }) => [styles.result, pressed && styles.pressed]}
             >
-              <MaterialIcons name="person-outline" size={18} color={colors.ink} />
+              <FriendAvatar uri={p.avatar_url} size={28} />
               <Text style={[textStyles.label, styles.flex]} numberOfLines={1}>
                 {p.username}
               </Text>

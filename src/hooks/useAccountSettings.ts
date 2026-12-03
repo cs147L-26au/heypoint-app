@@ -36,8 +36,11 @@ export function useAccountSettings() {
   return {
     username: profile?.username ?? "",
     email: session?.user.email ?? "",
+    /** My photo; null shows the pink smiley (FriendAvatar), same as for my friends. */
+    avatarUrl: profile?.avatar_url ?? null,
     save,
     saving,
     error,
+    clearError: () => setError(null),
   };
 }
