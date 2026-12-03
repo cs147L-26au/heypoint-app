@@ -1,75 +1,109 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useAccountSettings } from "../hooks/useAccountSettings";
 import { showToast } from "../lib/toast";
 import { colors, radius, spacing, textStyles } from "../theme";
 import { ActionButton } from "./ActionButton";
+import { FriendAvatar } from "./FriendRow";
 
-// Figma: the top of the friends screen: username, email, password and Save Changes.
-// Email is read-only: changing it needs a confirmation email, which test accounts can't get.
+// Figma: the top of the friends screen: my avatar and username, email, password, Edit Profile.
+// Read-only until Edit Profile is tapped; then the username and password can change, and the
+// button becomes Save Changes. Saving (or Cancel) leaves edit mode.
+// Email is never editable: changing it needs a confirmation email, which test accounts can't get.
 export function ProfileFields() {
-  const { username, email, save, saving, error } = useAccountSettings();
+  const { username, email, avatarUrl, save, saving, error, clearError } = useAccountSettings();
+  const [editing, setEditing] = useState(false);
   const [name, setName] = useState(username);
   const [password, setPassword] = useState("");
 
-  // Show the saved username once the profile loads, or after it changes elsewhere.
-  useEffect(() => setName(username), [username]);
+  const startEditing = () => {
+    setName(username);
+    setPassword("");
+    setEditing(true);
+  };
+
+  const stopEditing = () => {
+    setPassword("");
+    clearError();
+    setEditing(false);
+  };
 
   const changed = (name.trim() !== "" && name.trim().toLowerCase() !== username) || password !== "";
 
   const handleSave = async () => {
+    // Nothing changed: just leave edit mode.
+    if (!changed) return stopEditing();
     if (await save({ username: name, password: password || undefined })) {
-      setPassword("");
+      stopEditing();
       showToast("Changes saved");
     }
   };
 
   return (
     <View style={styles.fields}>
-      <TextInput
-        value={name}
-        onChangeText={setName}
-        placeholder="USER NAME"
-        placeholderTextColor={colors.placeholder}
-        autoCapitalize="none"
-        autoCorrect={false}
-        accessibilityLabel="Username"
-        style={[textStyles.heading, styles.box, styles.username]}
-      />
+      <View style={styles.nameRow}>
+        <FriendAvatar uri={avatarUrl} />
+        {editing ? (
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder="USER NAME"
+            placeholderTextColor={colors.placeholder}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoFocus
+            accessibilityLabel="Username"
+            style={[textStyles.heading, styles.box, styles.username]}
+          />
+        ) : (
+          <Text style={[textStyles.heading, styles.box, styles.username]} numberOfLines={1}>
+            {username || "USER NAME"}
+          </Text>
+        )}
+      </View>
 
       <Text style={textStyles.label}>Email</Text>
-      {/* Greyed out: it can't be edited here. */}
+      {/* Greyed out while editing: it's the one field that can't change. */}
       <Text
-        style={[textStyles.button, styles.box, styles.small, styles.readOnly]}
+        style={[textStyles.button, styles.box, styles.small, editing && styles.readOnly]}
         numberOfLines={1}
-        accessibilityLabel={`Email, ${email}, can't be changed`}
-        accessibilityState={{ disabled: true }}
+        accessibilityLabel={`Email, ${email}${editing ? ", can't be changed" : ""}`}
       >
         {email}
       </Text>
 
-      <Text style={textStyles.label}>New Password</Text>
-      <TextInput
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        autoCapitalize="none"
-        textContentType="newPassword"
-        accessibilityLabel="New password"
-        style={[textStyles.button, styles.box, styles.small]}
-      />
+      <Text style={textStyles.label}>{editing ? "New Password" : "Password"}</Text>
+      {editing ? (
+        <TextInput
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoCapitalize="none"
+          textContentType="newPassword"
+          accessibilityLabel="New password"
+          style={[textStyles.button, styles.box, styles.small]}
+        />
+      ) : (
+        // We never know the real password; dots just show there is one.
+        <Text style={[textStyles.button, styles.box, styles.small]} accessibilityLabel="Password, hidden">
+          ••••••••••••
+        </Text>
+      )}
 
       {error ? <Text style={[textStyles.message, styles.error]}>{error}</Text> : null}
 
-      <View style={styles.saveRow}>
+      <View style={styles.buttons}>
+        {editing ? (
+          <ActionButton label="Cancel" variant="cancel" size="sm" onPress={stopEditing} disabled={saving} />
+        ) : null}
         <ActionButton
-          label="Save Changes"
+          label={editing ? "Save Changes" : "Edit Profile"}
           variant="collect"
-          onPress={handleSave}
-          disabled={!changed}
+          size="sm"
+          onPress={editing ? handleSave : startEditing}
           loading={saving}
-          width={150}
+          width={130}
         />
       </View>
     </View>
@@ -78,13 +112,15 @@ export function ProfileFields() {
 
 const styles = StyleSheet.create({
   fields: { gap: spacing.xs },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: spacing.sm },
   box: {
     borderRadius: radius.sm,
     backgroundColor: colors.white,
     textAlign: "center",
     paddingHorizontal: spacing.lg,
   },
-  username: { paddingVertical: spacing.md, marginBottom: spacing.sm },
+  // overflow: iOS only rounds a Text's background when it clips.
+  username: { flex: 1, paddingVertical: spacing.md, overflow: "hidden" },
   small: { paddingVertical: spacing.sm, marginBottom: spacing.xs, overflow: "hidden" },
   readOnly: { backgroundColor: colors.placeholder, opacity: 0.7 },
   error: {
@@ -94,5 +130,5 @@ const styles = StyleSheet.create({
     borderColor: colors.pink,
     backgroundColor: colors.white,
   },
-  saveRow: { alignItems: "flex-end" },
+  buttons: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm },
 });
