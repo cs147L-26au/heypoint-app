@@ -3,6 +3,7 @@
 // Collect and trash update the store first (the pin changes the moment you tap) and undo it if
 // saving fails. Refreshes and Realtime rows never overwrite a save that's still in flight.
 import * as api from "../lib/api/heypoints";
+import { hasUnreadReplies, markedRead } from "../lib/unreadReplies";
 import type { HeyPoint, HeyPointList, NewHeyPoint, UseHeyPointsResult } from "../types/heypoint";
 
 type Lists = Pick<UseHeyPointsResult, "undiscovered" | "collected" | "created">;
@@ -195,5 +196,21 @@ export function deleteHeyPoint(id: string, list: HeyPointList): Promise<void> {
       if (original) setFor(me, (s) => ({ [list]: [original, ...without(s[list], id)] }));
       throw e;
     }
+  });
+}
+
+/** The bubble clears right away; then my side's read time is saved. If saving fails it stays
+ *  cleared until the next reload (putting it back would make an open thread retry forever). */
+export function markRepliesRead(id: string): Promise<void> {
+  const me = userId;
+  const row = [...state.collected, ...state.created].find((h) => h.id === id);
+  if (!me || !row || !hasUnreadReplies(row, me)) return Promise.resolve();
+  return localChange(id, async () => {
+    const read = markedRead(row, me);
+    set((s) => ({
+      collected: s.collected.map((h) => (h.id === id ? read : h)),
+      created: s.created.map((h) => (h.id === id ? read : h)),
+    }));
+    await api.markRepliesRead(id);
   });
 }

@@ -1,8 +1,10 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { useHeyPoints } from "../hooks/useHeyPoints";
 import { useReplies } from "../hooks/useReplies";
+import { hasUnreadReplies } from "../lib/unreadReplies";
 import { colors, spacing, textStyles } from "../theme";
 import type { Reply } from "../types/heypoint";
 import { ReplyCard } from "./ReplyCard";
@@ -26,6 +28,15 @@ export function RepliesSection({ heypointId, collected, nameFor, askDelete }: Pr
   const { threads, count, send, remove, userId } = useReplies(heypointId);
   const [open, setOpen] = useState(false);
   const [replyingTo, setReplyingTo] = useState<Reply | null>(null);
+
+  // Opening the thread reads it: the speech bubble on the pin and the inventory tile goes away.
+  // While it stays open, a reply that arrives live is read straight away too.
+  const { collected: mine, created, markRepliesRead } = useHeyPoints();
+  const heypoint = [...mine, ...created].find((h) => h.id === heypointId);
+  const unread = heypoint ? hasUnreadReplies(heypoint, userId) : false;
+  useEffect(() => {
+    if (open && unread) markRepliesRead(heypointId).catch((e) => console.warn(e instanceof Error ? e.message : e));
+  }, [open, unread, heypointId, markRepliesRead]);
 
   const card = (r: Reply, nested: boolean) => (
     <ReplyCard

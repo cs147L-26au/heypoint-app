@@ -9,9 +9,11 @@ import InventoryBox from "../../../assets/svg/icon-inventory-box.svg";
 import { BackButton } from "../../components/BackButton";
 import { InventoryFilters } from "../../components/InventoryFilters";
 import { InventoryTile } from "../../components/InventoryTile";
+import { useSession } from "../../context/SessionContext";
 import { useFriends, type Friend } from "../../hooks/useFriends";
 import { useHeyPoints } from "../../hooks/useHeyPoints";
 import { inventoryDate, shortDate } from "../../lib/dates";
+import { hasUnreadReplies } from "../../lib/unreadReplies";
 import { colors, radius, spacing, textStyles } from "../../theme";
 
 const COLUMNS = 3;
@@ -25,6 +27,7 @@ function toRows<T>(items: T[], size: number): T[][] {
 export default function InventoryScreen() {
   const { collected, nameFor } = useHeyPoints();
   const { friends } = useFriends();
+  const { userId } = useSession();
   const [query, setQuery] = useState("");
   const [from, setFrom] = useState<Friend | null>(null);
   const [month, setMonth] = useState<number | null>(null);
@@ -56,6 +59,7 @@ export default function InventoryScreen() {
         imageUri={h.image_url ?? undefined}
         textOnly={!h.image_url}
         date={shortDate(inventoryDate(h))}
+        unread={hasUnreadReplies(h, userId)}
         onPress={() => router.push({ pathname: "/inventory/[id]", params: { id: h.id } })}
       />
     )),

@@ -11,6 +11,8 @@ type Props = {
   textOnly?: boolean;
   /** Shown in a grey strip along the bottom, e.g. "11/29/26". */
   date?: string;
+  /** A reply I haven't opened: a small yellow dot in the top-right corner. */
+  unread?: boolean;
   onPress?: () => void;
 };
 
@@ -21,13 +23,17 @@ const STRIP = 12;
 const FACE = { width: 44, height: 44 * (429 / 426) };
 const DATE_STRIP = 20;
 
-export function InventoryTile({ imageUri, textOnly = false, date, onPress }: Props) {
+export function InventoryTile({ imageUri, textOnly = false, date, unread = false, onPress }: Props) {
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole="button"
-      accessibilityLabel={imageUri || textOnly ? `Open HeyPoint${date ? `, ${date}` : ""}` : "Empty inventory slot"}
+      accessibilityLabel={
+        imageUri || textOnly
+          ? `Open HeyPoint${date ? `, ${date}` : ""}${unread ? ", new reply" : ""}`
+          : "Empty inventory slot"
+      }
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >
       {imageUri ? (
@@ -50,6 +56,7 @@ export function InventoryTile({ imageUri, textOnly = false, date, onPress }: Pro
           </Text>
         </View>
       ) : null}
+      {unread && (imageUri || textOnly) ? <View style={styles.unreadDot} /> : null}
     </Pressable>
   );
 }
@@ -80,4 +87,15 @@ const styles = StyleSheet.create({
   dateText: { flex: 1, textAlign: "center" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   pressed: { opacity: 0.7 },
+  unreadDot: {
+    position: "absolute",
+    top: spacing.sm,
+    right: spacing.sm,
+    width: 12,
+    height: 12,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.yellowBorder,
+    backgroundColor: colors.yellow,
+  },
 });

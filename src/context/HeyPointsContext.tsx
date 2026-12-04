@@ -50,6 +50,7 @@ export function HeyPointsProvider({ children }: { children: ReactNode }) {
       deleteHeyPoint: store.deleteHeyPoint,
       createHeyPoint: store.createHeyPoint,
       editHeyPoint: store.editHeyPoint,
+      markRepliesRead: store.markRepliesRead,
       refresh: store.refreshHeyPoints,
       nameFor,
       avatarFor,

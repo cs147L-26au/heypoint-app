@@ -40,6 +40,12 @@ export type HeyPoint = {
   hidden_for_recipient: boolean;
   /** The HeyPoint this one answers, if it's a reply (stretch goal). */
   reply_to_id: string | null;
+  /** Newest reply in this HeyPoint's thread, and who wrote it (007_reply_unread.sql). null: no replies. */
+  last_reply_at: Timestamp | null;
+  last_reply_by: string | null;
+  /** When the sender / the recipient last opened the thread. null: never. */
+  sender_replies_read_at: Timestamp | null;
+  recipient_replies_read_at: Timestamp | null;
 };
 
 /** One comment in a HeyPoint's thread (supabase/migrations/006_replies.sql). */
@@ -74,4 +80,6 @@ export type UseHeyPointsResult = {
   /** Removes it from that list for me only; the other person still has it. */
   deleteHeyPoint: (id: string, list: HeyPointList) => Promise<void>;
   createHeyPoint: (input: NewHeyPoint) => Promise<HeyPoint>;
+  /** I opened the thread: clears the unread-reply bubble on this HeyPoint for me. */
+  markRepliesRead: (id: string) => Promise<void>;
 };

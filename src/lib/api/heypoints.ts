@@ -143,3 +143,9 @@ export async function updateHeyPoint(id: string, changes: HeyPointEdits): Promis
   if (!data) throw new Error("Already collected, can't edit");
   return data as HeyPoint;
 }
+
+/** Stamps "I've opened the replies" on my side of a HeyPoint (database clock, either side). */
+export async function markRepliesRead(id: string): Promise<void> {
+  const { error } = await supabase.rpc("mark_replies_read", { hp_id: id });
+  if (error) fail("mark the replies as read", error);
+}
