@@ -9,7 +9,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { BackButton } from "../../components/BackButton";
 import { ConfirmPopup } from "../../components/ConfirmPopup";
 import { HeyPointCard } from "../../components/HeyPointCard";
+import { RepliesSection } from "../../components/RepliesSection";
 import { TrashButton } from "../../components/TrashButton";
+import { useConfirmDelete } from "../../hooks/useConfirmDelete";
 import { useHeyPoints } from "../../hooks/useHeyPoints";
 import { goBack } from "../../lib/nav";
 import { colors, radius, spacing, textStyles } from "../../theme";
@@ -21,6 +23,7 @@ export default function InventoryDetailScreen() {
   const { collected, deleteHeyPoint, nameFor } = useHeyPoints();
   const heypoint = collected.find((h) => h.id === id);
   const [confirming, setConfirming] = useState(false);
+  const replyDelete = useConfirmDelete();
 
   // Leaves the popup open: it slides away with the screen instead of vanishing first.
   const trash = () => {
@@ -35,7 +38,7 @@ export default function InventoryDetailScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <BackButton fallback="/inventory" />
 
         {heypoint ? (
@@ -67,11 +70,14 @@ export default function InventoryDetailScreen() {
                 <Text style={textStyles.message}>{heypoint.text ?? ""}</Text>
               </View>
 
-              <View
-                style={styles.reply}
-                accessibilityState={{ disabled: true }}
-              >
-                <Text style={textStyles.label}>Reply:</Text>
+              <View style={styles.replies}>
+                {/* Everything in the inventory is collected, so replying is always open. */}
+                <RepliesSection
+                  heypointId={heypoint.id}
+                  collected
+                  nameFor={nameFor}
+                  askDelete={replyDelete.ask}
+                />
               </View>
             </View>
           </HeyPointCard>
@@ -82,6 +88,7 @@ export default function InventoryDetailScreen() {
         )}
       </ScrollView>
       <ConfirmPopup visible={confirming} onCancel={() => setConfirming(false)} onConfirm={trash} />
+      {replyDelete.popup}
     </SafeAreaView>
   );
 }
@@ -123,13 +130,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: colors.white,
   },
-  reply: {
-    marginTop: spacing.xxl,
-    height: 46,
-    justifyContent: "center",
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
-    backgroundColor: colors.white,
-  },
+  replies: { marginTop: spacing.xxl },
   missing: { textAlign: "center" },
 });

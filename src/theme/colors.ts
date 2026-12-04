@@ -6,7 +6,7 @@
  *
  * Added from the Med-Fi screens (129:9952), not yet in the Color Schema frame
  * (add these to Figma later):
- *   yellow, pinkBorder, yellowBorder, ink, placeholder, white
+ *   yellow, pinkBorder, yellowBorder, ink, placeholder, white, textMuted
  *
  * Icons use ink. Collect uses the same yellow and yellowBorder as Send
  * (Figma's #FAB200 Collect border is treated as an inconsistency).
@@ -25,6 +25,7 @@ export const colors = {
   ink: '#000000', // text, icons, card outlines
   placeholder: '#D9D9D9', // empty inventory tile
   white: '#FFFFFF', // input boxes, Reply field, chips
+  textMuted: '#666666', // gray age and Reply / Delete links on reply cards (Figma 605:7626)
 } as const;
 
 export type ColorName = keyof typeof colors;

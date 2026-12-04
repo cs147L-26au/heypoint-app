@@ -42,6 +42,17 @@ export type HeyPoint = {
   reply_to_id: string | null;
 };
 
+/** One comment in a HeyPoint's thread (supabase/migrations/006_replies.sql). */
+export type Reply = {
+  id: string;
+  heypoint_id: string;
+  /** null for a top-level reply; otherwise the top-level reply this one answers (one level only). */
+  parent_id: string | null;
+  author_id: string;
+  text: string;
+  created_at: Timestamp;
+};
+
 /** What the app sends to create a HeyPoint; the database fills in the rest. */
 export type NewHeyPoint = Pick<HeyPoint, "sender_id" | "recipient_id" | "lat" | "lng" | "text" | "image_url">;
 

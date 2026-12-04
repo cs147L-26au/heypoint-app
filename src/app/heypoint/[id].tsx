@@ -3,12 +3,24 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, Image, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 
 import { ActionButton } from "../../components/ActionButton";
 import { ConfirmPopup } from "../../components/ConfirmPopup";
 import { HeyPointCard } from "../../components/HeyPointCard";
+import { RepliesSection } from "../../components/RepliesSection";
 import { TrashButton } from "../../components/TrashButton";
+import { useConfirmDelete } from "../../hooks/useConfirmDelete";
 import { useHeyPoints } from "../../hooks/useHeyPoints";
 import { goBack } from "../../lib/nav";
 import { colors, radius, spacing, textStyles } from "../../theme";
@@ -25,6 +37,8 @@ export default function HeyPointScreen() {
   const heypoint = list ? hp[list].find((h) => h.id === id) : undefined;
   const sentByMe = list === "created";
   const [confirming, setConfirming] = useState(false);
+  const replyDelete = useConfirmDelete();
+  const { height } = useWindowDimensions();
 
   // Close first so the card doesn't flash "gone" when the store drops it; show any error after.
   const run = (action: () => Promise<void>) => {
@@ -44,7 +58,16 @@ export default function HeyPointScreen() {
   return (
     <View style={styles.backdrop}>
       {heypoint ? (
-        <View style={styles.cardWrap}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.cardWrap}
+        >
+          {/* The card scrolls, so a long thread of replies stays reachable. */}
+          <ScrollView
+            style={{ maxHeight: height * 0.85 }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
           <HeyPointCard tab="exit" topRight={<TrashButton onPress={() => setConfirming(true)} />}>
             <View style={styles.body}>
               {/* No photo box at all for a text-only HeyPoint. */}
@@ -91,15 +114,18 @@ export default function HeyPointScreen() {
                 ) : null}
               </View>
 
-              <View
-                style={styles.reply}
-                accessibilityState={{ disabled: true }}
-              >
-                <Text style={textStyles.label}>Reply:</Text>
+              <View style={styles.replies}>
+                <RepliesSection
+                  heypointId={heypoint.id}
+                  collected={list !== "undiscovered"}
+                  nameFor={hp.nameFor}
+                  askDelete={replyDelete.ask}
+                />
               </View>
             </View>
           </HeyPointCard>
-        </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       ) : (
         <View style={{ alignItems: "center", gap: spacing.lg }}>
           <Text style={textStyles.label}>This HeyPoint is gone.</Text>
@@ -113,6 +139,7 @@ export default function HeyPointScreen() {
       )}
       {/* Delete closes this screen with the popup still open, so both leave in one fade. */}
       <ConfirmPopup visible={confirming} onCancel={() => setConfirming(false)} onConfirm={trash} />
+      {replyDelete.popup}
     </View>
   );
 }
@@ -151,12 +178,5 @@ const styles = StyleSheet.create({
   },
   // Overlaps the box's bottom edge and sticks out past its right edge, as in Figma.
   collect: { position: "absolute", right: -20, bottom: -spacing.md },
-  reply: {
-    marginTop: spacing.xxl,
-    height: 38,
-    justifyContent: "center",
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    backgroundColor: colors.white,
-  },
+  replies: { marginTop: spacing.xxl },
 });
