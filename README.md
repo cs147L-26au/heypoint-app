@@ -176,11 +176,6 @@ location, the place itself brings the memory back, and the friend has to walk th
 - There are **no push notifications**. Unread replies are announced live with a speech bubble attached to its Heypoint.
 - Photos are shown at a fixed size and cropped to fit, and can't be opened full-screen or zoomed.
 
-**Other**
-
-- A **Dev** screen and a **Sign out** shortcut appear on the map in development builds only (`__DEV__`).
-  They are temporary and are not part of the intended design.
-
 ## 4. Accessibility considerations and limitations
 
 **Considerations**

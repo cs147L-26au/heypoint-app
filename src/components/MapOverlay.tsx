@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { BadgeTarget } from "../hooks/useBadgeTarget";
 import { spacing } from "../theme";
 import { BadgeToggleButton } from "./BadgeToggleButton";
-import { DevControls } from "./DevControls";
 import { DistanceBadge } from "./DistanceBadge";
 import { DomeButton } from "./DomeButton";
 import { InventoryChip } from "./InventoryChip";
@@ -58,13 +57,6 @@ export function MapOverlay({
         </View>
       ) : null}
 
-      {/* Development only: hidden in preview and production builds. */}
-      {__DEV__ ? (
-        <View style={[styles.devRow, { top: insets.top + spacing.xxxl + spacing.xl }]}>
-          <DevControls />
-        </View>
-      ) : null}
-
       {hasLocation ? (
         <View style={[styles.recenter, { bottom: chipBottom + CHIP_HEIGHT + spacing.md }]}>
           <RecenterButton onPress={onRecenter} />
@@ -87,7 +79,6 @@ const styles = StyleSheet.create({
   errorWrap: { position: "absolute", left: spacing.lg, right: spacing.lg },
   badgeWrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   badgeToggle: { position: "absolute", right: spacing.lg },
-  devRow: { position: "absolute", left: spacing.lg },
   recenter: { position: "absolute", right: spacing.lg },
   chip: { position: "absolute", right: 0 },
   profileChip: { position: "absolute", left: 0 },

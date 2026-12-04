@@ -3,7 +3,7 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ActionButton } from "../components/ActionButton";
@@ -12,6 +12,7 @@ import { ConfirmPopup } from "../components/ConfirmPopup";
 import { FriendRow } from "../components/FriendRow";
 import { FriendSearch } from "../components/FriendSearch";
 import { ProfileFields } from "../components/ProfileFields";
+import { useSession } from "../context/SessionContext";
 import { useFriendships } from "../hooks/useFriendships";
 import { showToast } from "../lib/toast";
 import type { Profile } from "../types/heypoint";
@@ -21,6 +22,8 @@ export default function FriendsScreen() {
   const f = useFriendships();
   const { refresh } = f;
   const [removing, setRemoving] = useState<Profile | null>(null);
+  const { signOut } = useSession();
+  const [signingOut, setSigningOut] = useState(false);
 
   // Pick up requests people sent while this screen was closed.
   useFocusEffect(useCallback(() => void refresh(), [refresh]));
@@ -51,6 +54,14 @@ export default function FriendsScreen() {
     f.remove(friend.id).catch(() => {});
   };
 
+  // Signing out sends the app back to the welcome screen by itself (src/app/_layout.tsx).
+  const confirmSignOut = () => {
+    setSigningOut(false);
+    signOut().catch((e) =>
+      Alert.alert("Couldn’t sign out", e instanceof Error ? e.message : String(e)),
+    );
+  };
+
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right", "bottom"]}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -63,7 +74,7 @@ export default function FriendsScreen() {
             </View>
           </View>
 
-          <ProfileFields />
+          <ProfileFields onSignOut={() => setSigningOut(true)} />
 
           {f.error ? <Text style={[textStyles.message, styles.error]}>{f.error}</Text> : null}
 
@@ -114,6 +125,14 @@ export default function FriendsScreen() {
         cancelLabel="Don’t Remove"
         onConfirm={confirmRemove}
         onCancel={() => setRemoving(null)}
+      />
+      <ConfirmPopup
+        visible={signingOut}
+        message="Are you sure you want to sign out?"
+        confirmLabel="Sign Out"
+        cancelLabel="Cancel"
+        onConfirm={confirmSignOut}
+        onCancel={() => setSigningOut(false)}
       />
     </SafeAreaView>
   );

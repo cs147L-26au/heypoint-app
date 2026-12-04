@@ -11,7 +11,12 @@ import { FriendAvatar } from "./FriendRow";
 // Read-only until Edit Profile is tapped; then the username and password can change, and the
 // button becomes Save Changes. Saving (or Cancel) leaves edit mode.
 // Email is never editable: changing it needs a confirmation email, which test accounts can't get.
-export function ProfileFields() {
+type Props = {
+  /** Sign Out sits on the same row as Edit Profile, on the left (hidden while editing). The screen asks "are you sure?". */
+  onSignOut?: () => void;
+};
+
+export function ProfileFields({ onSignOut }: Props) {
   const { username, email, avatarUrl, save, saving, error, clearError } = useAccountSettings();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(username);
@@ -94,17 +99,22 @@ export function ProfileFields() {
       {error ? <Text style={[textStyles.message, styles.error]}>{error}</Text> : null}
 
       <View style={styles.buttons}>
-        {editing ? (
-          <ActionButton label="Cancel" variant="cancel" size="sm" onPress={stopEditing} disabled={saving} />
+        {onSignOut && !editing ? (
+          <ActionButton label="Sign Out" variant="cancel" size="sm" onPress={onSignOut} disabled={saving} width={130} />
         ) : null}
-        <ActionButton
-          label={editing ? "Save Changes" : "Edit Profile"}
-          variant="collect"
-          size="sm"
-          onPress={editing ? handleSave : startEditing}
-          loading={saving}
-          width={130}
-        />
+        <View style={styles.editButtons}>
+          {editing ? (
+            <ActionButton label="Cancel" variant="cancel" size="sm" onPress={stopEditing} disabled={saving} />
+          ) : null}
+          <ActionButton
+            label={editing ? "Save Changes" : "Edit Profile"}
+            variant="collect"
+            size="sm"
+            onPress={editing ? handleSave : startEditing}
+            loading={saving}
+            width={130}
+          />
+        </View>
       </View>
     </View>
   );
@@ -130,5 +140,6 @@ const styles = StyleSheet.create({
     borderColor: colors.pink,
     backgroundColor: colors.white,
   },
-  buttons: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm },
+  buttons: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  editButtons: { flexDirection: "row", gap: spacing.sm },
 });
