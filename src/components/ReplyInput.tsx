@@ -1,5 +1,5 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { colors, radius, spacing, textStyles } from "../theme";
@@ -12,13 +12,27 @@ type Props = {
   onCancelReplyingTo?: () => void;
   /** Resolves when saved (the pill clears); rejects to keep the text so it can be retried. */
   onSend: (text: string) => Promise<void>;
+  /** True when the field should take focus (and bring up the keyboard); call onFocused after. */
+  focusNext?: boolean;
+  onFocused?: () => void;
 };
 
 // Figma: "Reply:" pill on the view card (99:4905, 605:7626), with a send arrow on the right.
-export function ReplyInput({ enabled, replyingTo, onCancelReplyingTo, onSend }: Props) {
+export function ReplyInput({ enabled, replyingTo, onCancelReplyingTo, onSend, focusNext, onFocused }: Props) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const canSend = enabled && !sending && text.trim().length > 0;
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+
+  // A moment's delay, so the field exists and the tab has started to slide up.
+  useEffect(() => {
+    if (!focusNext) return;
+    const t = setTimeout(() => {
+      input.current?.focus();
+      onFocused?.();
+    }, 80);
+    return () => clearTimeout(t);
+  }, [focusNext, onFocused]);
 
   const send = async () => {
     if (!canSend) return;
@@ -54,6 +68,7 @@ export function ReplyInput({ enabled, replyingTo, onCancelReplyingTo, onSend }: 
       >
         <Text style={textStyles.label}>Reply:</Text>
         <TextInput
+          ref={input}
           value={text}
           onChangeText={setText}
           editable={enabled && !sending}

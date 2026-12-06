@@ -86,7 +86,7 @@ On a computer with a simulator or emulator you can run `npm run ios` or `npm run
 5. On B, a pin appears on the map. **You must be within 30 m of the pin to collect it**, so
    for a quick test, drop the HeyPoint where B is standing (the placement screen starts at A's
    own location, so test with both phones in the same place).
-6. B taps the pin, then **Collect**. Open the card, tap **Show replies**, type a reply and tap the arrow.
+6. B taps the pin, then **Collect**. Open the card, tap the **Reply:** field, type a reply and tap the arrow.
 7. A sees a speech bubble on the pin until A opens the thread.
 
 ### Other ways to run it
@@ -136,11 +136,11 @@ location, the place itself brings the memory back, and the friend has to walk th
 
 4. **Tap Collect.** The pin turns into a smiley pin on the map and the HeyPoint is saved to your inventory.
 
-5. **Send a reply.** Tap the **Reply:** field, type your reply and tap the arrow on its right. The field stays
-   dimmed until the HeyPoint is collected.
+5. **Send a reply.** Tap the **Reply:** field. A replies tab slides up with the keyboard ready; type your reply and
+   tap the arrow on its right. The field stays dimmed until the HeyPoint is collected.
 
-6. **Read the conversation.** Tap **Show replies** to open the thread, tap **Reply** under any comment to answer
-   it, and tap **Hide replies** to close it. You can delete your own replies. Both people can reply.
+6. **Read the conversation.** Tap **Show replies** to open the replies tab and scroll through the thread. Tap **Reply** under any comment to answer it. Swipe the tab's handle down, tap outside it,
+   or press Android back to close it. You can delete your own replies. Both people can reply.
 
 7. **Spot new replies.** A speech bubble on a pin (or a yellow dot on an inventory tile) means a reply is waiting.
    It goes away once you open the replies.
