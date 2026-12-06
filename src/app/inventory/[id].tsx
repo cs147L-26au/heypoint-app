@@ -9,10 +9,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { BackButton } from "../../components/BackButton";
 import { ConfirmPopup } from "../../components/ConfirmPopup";
 import { HeyPointCard } from "../../components/HeyPointCard";
-import { RepliesSection } from "../../components/RepliesSection";
+import { RepliesSheet } from "../../components/RepliesSheet";
+import { RepliesToggle } from "../../components/RepliesToggle";
 import { TrashButton } from "../../components/TrashButton";
 import { useConfirmDelete } from "../../hooks/useConfirmDelete";
 import { useHeyPoints } from "../../hooks/useHeyPoints";
+import { useReplyThread } from "../../hooks/useReplyThread";
 import { goBack } from "../../lib/nav";
 import { colors, radius, spacing, textStyles } from "../../theme";
 
@@ -24,6 +26,8 @@ export default function InventoryDetailScreen() {
   const heypoint = collected.find((h) => h.id === id);
   const [confirming, setConfirming] = useState(false);
   const replyDelete = useConfirmDelete();
+  // Everything in the inventory is collected, so replying is always open.
+  const thread = useReplyThread(heypoint?.id, true, nameFor);
 
   // Leaves the popup open: it slides away with the screen instead of vanishing first.
   const trash = () => {
@@ -71,13 +75,7 @@ export default function InventoryDetailScreen() {
               </View>
 
               <View style={styles.replies}>
-                {/* Everything in the inventory is collected, so replying is always open. */}
-                <RepliesSection
-                  heypointId={heypoint.id}
-                  collected
-                  nameFor={nameFor}
-                  askDelete={replyDelete.ask}
-                />
+                <RepliesToggle collected onOpen={thread.openTab} />
               </View>
             </View>
           </HeyPointCard>
@@ -87,6 +85,7 @@ export default function InventoryDetailScreen() {
           </Text>
         )}
       </ScrollView>
+      <RepliesSheet thread={thread} askDelete={replyDelete.ask} />
       <ConfirmPopup visible={confirming} onCancel={() => setConfirming(false)} onConfirm={trash} />
       {replyDelete.popup}
     </SafeAreaView>
