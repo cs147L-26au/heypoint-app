@@ -4,6 +4,7 @@
 // The view card's Edit button passes editId (task 11): the card opens filled in, the recipient is
 // locked, and Send becomes Save. The logic is in useComposeFlow; this file draws the card.
 import { useLocalSearchParams } from "expo-router";
+import { useState } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { ActionButton } from "../../components/ActionButton";
@@ -29,10 +30,12 @@ export default function ComposeScreen() {
 
   const { friends, loading: friendsLoading } = useFriends();
   const noFriends = !friendsLoading && friends.length === 0;
-  // Suggestions show while typing, until a friend is chosen; with no friends, "Add a friend first".
-  // Never when editing: the recipient is locked.
+  // Suggestions float over the card while the name field has focus and I'm typing, until a friend is
+  // chosen; with no friends, "Add a friend first". Tapping outside closes the keyboard, which hides
+  // them until the field is tapped again. Never when editing: the recipient is locked.
+  const [nameFocused, setNameFocused] = useState(false);
   const showSuggestions =
-    !edit.editing && draft.recipient === null && (noFriends || draft.query.trim().length > 0);
+    nameFocused && !edit.editing && draft.recipient === null && (noFriends || draft.query.trim().length > 0);
   const suggestions = showSuggestions ? matchFriends(friends, draft.query) : [];
 
   const handleQueryChange = (value: string) => {
@@ -68,6 +71,8 @@ export default function ComposeScreen() {
       value={draft.query}
       onChangeText={handleQueryChange}
       onSubmitEditing={handleSubmit}
+      onFocus={() => setNameFocused(true)}
+      onBlur={() => setNameFocused(false)}
       placeholder="Type a name"
       placeholderTextColor={colors.ink}
       autoCapitalize="words"
@@ -90,10 +95,6 @@ export default function ComposeScreen() {
           tabInput={edit.editing ? undefined : recipientInput}
           name={edit.recipientName}
         >
-          {showSuggestions ? (
-            <RecipientPicker options={suggestions} onSelect={handleSelect} noFriends={noFriends} />
-          ) : null}
-
           <ComposeImageBox
             uri={draft.image?.uri ?? edit.original?.image_url ?? null}
             onPress={handlePickImage}
@@ -128,6 +129,13 @@ export default function ComposeScreen() {
               loading={flow.sending}
             />
           </View>
+
+          {/* Floats over the card, last so it draws on top: the card never changes size. */}
+          {showSuggestions ? (
+            <View style={styles.suggestions}>
+              <RecipientPicker options={suggestions} onSelect={handleSelect} noFriends={noFriends} />
+            </View>
+          ) : null}
         </HeyPointCard>
       </View>
     </KeyboardAvoidingView>
@@ -138,8 +146,19 @@ const styles = StyleSheet.create({
   // Transparent, so the map screen shows around the card.
   backdrop: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.lg },
   cardWrap: { width: CARD_WIDTH },
-  // Padding 0 keeps the field inside the tab's 32 px height on Android.
-  recipientInput: { minWidth: 96, paddingVertical: 0, paddingHorizontal: 0 },
+  // A white box like the Add Image and Add Text boxes, so it's clear this is where to type.
+  // The fixed height and no vertical padding keep it inside the tab's 32 px on Android.
+  recipientInput: {
+    height: 24,
+    minWidth: 112,
+    flexShrink: 1,
+    paddingVertical: 0,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: colors.white,
+  },
+  // Out of the card's layout, so it overlaps the boxes below instead of pushing them down.
+  suggestions: { position: "absolute", top: spacing.sm, left: spacing.lg, right: spacing.lg, zIndex: 10, elevation: 10 },
   error: {
     padding: spacing.md,
     borderRadius: radius.sm,
