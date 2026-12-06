@@ -7,10 +7,11 @@ import { hasUnreadReplies, markedRead } from "../lib/unreadReplies";
 import type { HeyPoint, HeyPointList, NewHeyPoint, UseHeyPointsResult } from "../types/heypoint";
 
 type Lists = Pick<UseHeyPointsResult, "undiscovered" | "collected" | "created">;
-export type StoreState = Lists & { loading: boolean; error: string | null };
+/** `loaded`: the first load for this user has finished, whether it worked or failed. */
+export type StoreState = Lists & { loading: boolean; loaded: boolean; error: string | null };
 type Change = Partial<StoreState> | ((s: StoreState) => Partial<StoreState>);
 
-const empty: StoreState = { undiscovered: [], collected: [], created: [], loading: false, error: null };
+const empty: StoreState = { undiscovered: [], collected: [], created: [], loading: false, loaded: false, error: null };
 let state: StoreState = empty;
 /** Whose lists are in the store; null when nobody is signed in. */
 let userId: string | null = null;
@@ -100,12 +101,12 @@ async function load(): Promise<void> {
       set({ loading: false });
       return;
     }
-    set({ undiscovered, collected, created, loading: false });
+    set({ undiscovered, collected, created, loading: false, loaded: true });
   } catch (e) {
     if (me !== userId) return;
     const error = e instanceof Error ? e.message : "Couldn't load HeyPoints";
     console.warn(error);
-    set({ loading: false, error });
+    set({ loading: false, loaded: true, error });
   }
 }
 
