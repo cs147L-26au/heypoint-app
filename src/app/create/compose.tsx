@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { ActionButton } from "../../components/ActionButton";
+import { ConfirmPopup } from "../../components/ConfirmPopup";
 import { ComposeImageBox, ComposeLocationButton, ComposeTextBox } from "../../components/ComposeFields";
 import { HeyPointCard } from "../../components/HeyPointCard";
 import { RecipientPicker } from "../../components/RecipientPicker";
@@ -66,6 +67,18 @@ export default function ComposeScreen() {
     void flow.submit();
   };
 
+  // Delete (new) and Cancel (edit) both ask first. Cancel only loses the unsaved changes, so its
+  // popup says so: the saved HeyPoint stays as it was.
+  const [confirming, setConfirming] = useState(false);
+  const handleDiscard = () => {
+    Keyboard.dismiss();
+    setConfirming(true);
+  };
+  const confirmDiscard = () => {
+    setConfirming(false);
+    flow.discard();
+  };
+
   const recipientInput = (
     <TextInput
       value={draft.query}
@@ -118,7 +131,7 @@ export default function ComposeScreen() {
             <ActionButton
               label={edit.editing ? "Cancel" : "Delete"}
               variant={edit.editing ? "cancel" : "delete"}
-              onPress={flow.discard}
+              onPress={handleDiscard}
               disabled={flow.sending}
             />
             <ActionButton
@@ -138,6 +151,20 @@ export default function ComposeScreen() {
           ) : null}
         </HeyPointCard>
       </View>
+
+      {/* Last child, so it covers the whole screen (see Popup). */}
+      <ConfirmPopup
+        visible={confirming}
+        message={
+          edit.editing
+            ? "Are you sure you want to discard your changes?"
+            : "Are you sure you want to delete this draft?"
+        }
+        confirmLabel={edit.editing ? "Discard" : "Delete"}
+        cancelLabel={edit.editing ? "Keep Editing" : "Don’t Delete"}
+        onConfirm={confirmDiscard}
+        onCancel={() => setConfirming(false)}
+      />
     </KeyboardAvoidingView>
   );
 }
