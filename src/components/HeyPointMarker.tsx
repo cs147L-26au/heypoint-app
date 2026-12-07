@@ -1,7 +1,8 @@
-import { memo, useEffect, useState } from "react";
-import { Image, View } from "react-native";
+import { memo, useEffect, useRef, useState } from "react";
+import { Animated, Easing, Image, View } from "react-native";
 import { Marker } from "react-native-maps";
 
+import { consumePopIn } from "../hooks/popInStore";
 import type { HeyPoint } from "../types/heypoint";
 
 export type HeyPointMarkerType = "undiscovered" | "discovered" | "created";
@@ -34,6 +35,12 @@ const BUBBLE = { left: 31.1, width: 39.1, height: 35.7 };
 const BUBBLE_DROP = 6.6;
 const UNREAD_FRAME = { width: 71, height: CREATED_FRAME.height + BUBBLE_DROP + 0.4 };
 const UNREAD_ANCHOR = { x: CREATED_FRAME.width / 2 / UNREAD_FRAME.width, y: 1 };
+// A just-collected smiley pops up from its tip: waits for the card to close, then stretches tall,
+// squashes as it lands and settles (one 0..1 clock). The pin's art leaves room in its frame, so
+// the stretch isn't clipped.
+const POP_DELAY_MS = 250;
+const POP_MS = 500;
+const POP_T = [0, 0.45, 0.7, 1];
 // Keep redrawing the marker briefly after it changes, so the map takes a fresh snapshot.
 const SETTLE_MS = 400;
 
@@ -59,13 +66,39 @@ function HeyPointMarkerBase({ heypoint, type, unread = false, onSelect }: Props)
     return () => clearTimeout(t);
   }, [unread]);
 
+  // Pop-in: `pop` runs 0 -> 1 once, only for a smiley marker that was just collected. The real
+  // marker is animated (not a copy), so it can't land anywhere but its normal spot.
+  const [popping, setPopping] = useState(() => type === "discovered" && consumePopIn(heypoint.id));
+  const pop = useRef(new Animated.Value(popping ? 0 : 1)).current;
+  useEffect(() => {
+    if (!popping || !loaded) return;
+    Animated.sequence([
+      Animated.delay(POP_DELAY_MS),
+      Animated.timing(pop, { toValue: 1, duration: POP_MS, easing: Easing.linear, useNativeDriver: false }),
+    ]).start(() => setPopping(false));
+  }, [popping, loaded, pop]);
+  useEffect(() => {
+    setSettling(true); // redraw a little after the pop ends so the map keeps the final picture
+    const t = setTimeout(() => setSettling(false), SETTLE_MS);
+    return () => clearTimeout(t);
+  }, [popping]);
+  const frameH = PINS[type].frame.height;
+  const popStyle = {
+    transform: [
+      { translateY: frameH / 2 }, // scale about the tip (bottom centre)
+      { scaleX: pop.interpolate({ inputRange: POP_T, outputRange: [0, 0.88, 1.1, 1] }) },
+      { scaleY: pop.interpolate({ inputRange: POP_T, outputRange: [0, 1.15, 0.92, 1] }) },
+      { translateY: -frameH / 2 },
+    ],
+  };
+
   const pin = PINS[type];
   const art = "art" in pin ? pin.art : ({ position: "absolute", left: 0, top: 0, ...pin.frame } as const);
   return (
     <Marker
       coordinate={{ latitude: heypoint.lat, longitude: heypoint.lng }}
       anchor={unread ? UNREAD_ANCHOR : { x: 0.5, y: 1 }}
-      tracksViewChanges={!loaded || (unread && !bubbleLoaded) || settling}
+      tracksViewChanges={!loaded || (unread && !bubbleLoaded) || settling || popping}
       onPress={() => onSelect(heypoint.id)}
     >
       {unread ? (
@@ -82,13 +115,13 @@ function HeyPointMarkerBase({ heypoint, type, unread = false, onSelect }: Props)
           />
         </View>
       ) : (
-        <View style={pin.frame}>
+        <Animated.View style={[pin.frame, popStyle]}>
           <Image
             source={pin.source}
             style={"art" in pin ? pin.art : pin.frame}
             onLoadEnd={() => setLoaded(true)}
           />
-        </View>
+        </Animated.View>
       )}
     </Marker>
   );
