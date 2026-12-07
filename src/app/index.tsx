@@ -5,6 +5,7 @@ import MapView, { type MapPressEvent, type Region } from "react-native-maps";
 
 import { HeyPointMarkers } from "../components/HeyPointMarkers";
 import { MapOverlay } from "../components/MapOverlay";
+import { MapAnimLayer } from "../components/MapAnimLayer";
 import { TooFarPopup } from "../components/TooFarPopup";
 import { UnlockCircle } from "../components/UnlockCircle";
 import { UserDot } from "../components/UserDot";
@@ -129,6 +130,8 @@ export default function HomeScreen() {
           />
         </MapView>
       ) : null}
+
+      <MapAnimLayer mapRef={mapRef} />
 
       <MapOverlay
         hasLocation={!!coords}

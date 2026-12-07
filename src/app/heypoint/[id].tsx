@@ -11,6 +11,8 @@ import { HeyPointCard } from "../../components/HeyPointCard";
 import { RepliesSheet } from "../../components/RepliesSheet";
 import { RepliesToggle } from "../../components/RepliesToggle";
 import { TrashButton } from "../../components/TrashButton";
+import { clearPopIn, markPopIn } from "../../hooks/popInStore";
+import { addPoof } from "../../hooks/poofStore";
 import { useConfirmDelete } from "../../hooks/useConfirmDelete";
 import { useHeyPoints } from "../../hooks/useHeyPoints";
 import { useReplyThread } from "../../hooks/useReplyThread";
@@ -43,8 +45,20 @@ export default function HeyPointScreen() {
       ),
     );
   };
-  const collect = () => run(() => hp.collectHeyPoint(id));
-  const trash = () => list && run(() => hp.deleteHeyPoint(id, list));
+  const collect = () => {
+    markPopIn(id); // its new smiley marker pops up on the map
+    run(() =>
+      hp.collectHeyPoint(id).catch((e) => {
+        clearPopIn(id); // collect failed: no smiley comes
+        throw e;
+      }),
+    );
+  };
+  const trash = () => {
+    if (!list || !heypoint) return;
+    addPoof(heypoint.lat, heypoint.lng); // the cloud plays on the map as the pin disappears
+    run(() => hp.deleteHeyPoint(id, list));
+  };
   // Replace this card with the compose card in edit mode, so the two don't stack.
   const edit = () => router.replace({ pathname: "/create/compose", params: { editId: id } });
 
