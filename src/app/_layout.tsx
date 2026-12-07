@@ -4,10 +4,12 @@ import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 
 import { LoadingScreen } from "../components/LoadingScreen";
+import { PhotoWarmup } from "../components/PhotoWarmup";
 import { Toast } from "../components/Toast";
 import { HeyPointsProvider, useHeyPoints } from "../context/HeyPointsContext";
 import { SessionProvider, useSession } from "../context/SessionContext";
 import { useAppLoading } from "../hooks/useAppLoading";
+import { usePhotoPreload } from "../hooks/usePhotoPreload";
 import { fonts } from "../theme";
 
 // Keep the native splash up only until the loading screen (a bouncing HeyPoint, drawn by the app) is
@@ -40,12 +42,21 @@ function RootStack() {
     }
   }, [fontError]);
 
+  // Photos most likely to be opened first are warmed behind the loading screen; the rest download after.
+  const photos = usePhotoPreload({
+    active: ready && userId !== null && hp.loaded,
+    lists: { undiscovered: hp.undiscovered, collected: hp.collected, created: hp.created },
+  });
   const loadingDone = useAppLoading({
     ready,
     signedIn: userId !== null,
     listsLoaded: hp.loaded,
-    lists: [hp.undiscovered, hp.collected, hp.created],
+    photosReady: photos.priorityDone,
   });
+  const { finish: finishPhotos } = photos;
+  useEffect(() => {
+    if (loadingDone) finishPhotos();
+  }, [loadingDone, finishPhotos]);
   const loadingScreen = <LoadingScreen done={loadingDone} onShown={() => void SplashScreen.hideAsync()} />;
 
   const signedIn = session !== null;
@@ -88,6 +99,8 @@ function RootStack() {
           <Toast />
         </>
       ) : null}
+      {/* Hidden, behind the loading screen; removed as soon as that starts to fade. */}
+      {loadingDone ? null : <PhotoWarmup urls={photos.warmup} onDone={photos.onWarmupDone} />}
       {/* Last, so it covers everything until it fades out. */}
       {loadingScreen}
     </>

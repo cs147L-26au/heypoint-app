@@ -7,7 +7,7 @@ type Source = "camera" | "library";
 const options: ImagePicker.ImagePickerOptions = {
   mediaTypes: ["images"],
   allowsEditing: true,
-  quality: 0.7, // smaller uploads; still sharp on a phone screen
+  quality: 0.5, // smaller uploads, so photos load faster; still sharp at the card's size
   // The image data itself, for uploading. Reading the cropped file back with fetch() can
   // fail and return "File not found" text instead of the photo.
   base64: true,

@@ -7,7 +7,6 @@
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 
 import { subscribeToHeyPoints } from "../lib/api/realtime";
-import { imageUrls, prefetchImages } from "../lib/prefetchImages";
 import type { UseHeyPointsResult } from "../types/heypoint";
 import * as store from "./heypointsStore";
 import { useSession } from "./SessionContext";
@@ -43,12 +42,6 @@ export function HeyPointsProvider({ children }: { children: ReactNode }) {
     if (!userId) return;
     return subscribeToHeyPoints(userId, store.applyRemoteRow);
   }, [userId]);
-
-  // Photos on HeyPoints that arrive while the app is open (or change) download quietly, so they are
-  // ready when the card opens. The first batch is handled by the loading screen.
-  useEffect(() => {
-    if (s.loaded) void prefetchImages(imageUrls(s.undiscovered, s.collected, s.created));
-  }, [s.loaded, s.undiscovered, s.collected, s.created]);
 
   const { nameFor, avatarFor } = useNames(userId, s.undiscovered, s.collected, s.created);
 

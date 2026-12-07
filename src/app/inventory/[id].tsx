@@ -55,6 +55,7 @@ export default function InventoryDetailScreen() {
                     source={{ uri: heypoint.image_url }}
                     style={StyleSheet.absoluteFill}
                     resizeMode="cover"
+                    resizeMethod="resize"
                   />
                 </View>
               ) : null}

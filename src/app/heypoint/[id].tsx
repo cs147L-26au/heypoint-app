@@ -15,11 +15,12 @@ import { useConfirmDelete } from "../../hooks/useConfirmDelete";
 import { useHeyPoints } from "../../hooks/useHeyPoints";
 import { useReplyThread } from "../../hooks/useReplyThread";
 import { goBack } from "../../lib/nav";
+import { VIEW_CARD_PHOTO } from "../../lib/photoSize";
 import { colors, radius, spacing, textStyles } from "../../theme";
 import type { HeyPointList } from "../../types/heypoint";
 
 const CARD_WIDTH = 300;
-const CONTENT_WIDTH = 204; // photo and message box, centered in the card
+const CONTENT_WIDTH = VIEW_CARD_PHOTO.width; // photo and message box, centered in the card
 
 export default function HeyPointScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,6 +61,7 @@ export default function HeyPointScreen() {
                     source={{ uri: heypoint.image_url }}
                     style={StyleSheet.absoluteFill}
                     resizeMode="cover"
+                    resizeMethod="resize"
                   />
                 </View>
               ) : null}
@@ -130,7 +132,7 @@ const styles = StyleSheet.create({
   body: { paddingTop: spacing.md },
   photo: {
     width: CONTENT_WIDTH,
-    height: 104,
+    height: VIEW_CARD_PHOTO.height,
     alignSelf: "center",
     borderRadius: radius.sm,
     overflow: "hidden",
