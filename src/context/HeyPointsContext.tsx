@@ -14,6 +14,8 @@ import { useNames } from "./useNames";
 
 export type HeyPointsState = UseHeyPointsResult & {
   loading: boolean;
+  /** The first load has finished (it worked or failed): the loading screen waits for this. */
+  loaded: boolean;
   error: string | null;
   /** Reloads all three lists. Screens call it on focus as a backup to Realtime. */
   refresh: () => Promise<void>;
