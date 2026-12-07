@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useSession } from "../context/SessionContext";
 import { uploadImageData } from "../lib/api/heypoints";
 import type { PickedImage } from "../lib/pickImage";
+import { armNextCreated, clearNextCreated } from "./popInStore";
 import { createHeyPoint } from "./useHeyPoints";
 import type { HeyPoint } from "../types/heypoint";
 
@@ -41,7 +42,8 @@ export function useSendHeyPoint(): UseSendHeyPointResult {
       const imageUrl = draft.image
         ? await uploadImageData(draft.image.base64, draft.image.mimeType)
         : null;
-      return await createHeyPoint({
+      armNextCreated(); // the new pin pops up on the map
+      const created = await createHeyPoint({
         sender_id: userId,
         recipient_id: draft.recipientId,
         lat: draft.lat,
@@ -49,8 +51,11 @@ export function useSendHeyPoint(): UseSendHeyPointResult {
         text: draft.text.trim(),
         image_url: imageUrl,
       });
+      setTimeout(clearNextCreated, 3000); // its marker has mounted by then; nothing else may pop
+      return created;
     } catch (e) {
       // The API functions throw readable messages, e.g. "Couldn't upload the image: ...".
+      clearNextCreated();
       setError(e instanceof Error ? e.message : "Couldn't send the HeyPoint. Try again.");
       return null;
     } finally {

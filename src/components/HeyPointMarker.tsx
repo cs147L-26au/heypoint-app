@@ -35,9 +35,11 @@ const BUBBLE = { left: 31.1, width: 39.1, height: 35.7 };
 const BUBBLE_DROP = 6.6;
 const UNREAD_FRAME = { width: 71, height: CREATED_FRAME.height + BUBBLE_DROP + 0.4 };
 const UNREAD_ANCHOR = { x: CREATED_FRAME.width / 2 / UNREAD_FRAME.width, y: 1 };
-// A just-collected smiley pops up from its tip: waits for the card to close, then stretches tall,
+// A just-collected smiley (or a just-sent pin) pops up from its tip: waits for the card to close, then stretches tall,
 // squashes as it lands and settles (one 0..1 clock). The pin's art leaves room in its frame, so
 // the stretch isn't clipped.
+// All three pins have their tip at y 63 of the 74 pt frame (see above).
+const TIP_OFFSET = 63 - CREATED_FRAME.height / 2;
 const POP_DELAY_MS = 250;
 const POP_MS = 500;
 const POP_T = [0, 0.45, 0.7, 1];
@@ -66,9 +68,9 @@ function HeyPointMarkerBase({ heypoint, type, unread = false, onSelect }: Props)
     return () => clearTimeout(t);
   }, [unread]);
 
-  // Pop-in: `pop` runs 0 -> 1 once, only for a smiley marker that was just collected. The real
+  // Pop-in: `pop` runs 0 -> 1 once, only for a just-collected smiley or a just-sent created pin. The real
   // marker is animated (not a copy), so it can't land anywhere but its normal spot.
-  const [popping, setPopping] = useState(() => type === "discovered" && consumePopIn(heypoint.id));
+  const [popping, setPopping] = useState(() => type !== "undiscovered" && consumePopIn(heypoint.id, type));
   const pop = useRef(new Animated.Value(popping ? 0 : 1)).current;
   useEffect(() => {
     if (!popping || !loaded) return;
@@ -82,13 +84,12 @@ function HeyPointMarkerBase({ heypoint, type, unread = false, onSelect }: Props)
     const t = setTimeout(() => setSettling(false), SETTLE_MS);
     return () => clearTimeout(t);
   }, [popping]);
-  const frameH = PINS[type].frame.height;
   const popStyle = {
     transform: [
-      { translateY: frameH / 2 }, // scale about the tip (bottom centre)
+      { translateY: TIP_OFFSET }, // scale about the tip, not the frame centre
       { scaleX: pop.interpolate({ inputRange: POP_T, outputRange: [0, 0.88, 1.1, 1] }) },
       { scaleY: pop.interpolate({ inputRange: POP_T, outputRange: [0, 1.15, 0.92, 1] }) },
-      { translateY: -frameH / 2 },
+      { translateY: -TIP_OFFSET },
     ],
   };
 
