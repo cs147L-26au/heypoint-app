@@ -33,7 +33,14 @@ export default function HeyPointScreen() {
   const sentByMe = list === "created";
   const [confirming, setConfirming] = useState(false);
   const replyDelete = useConfirmDelete();
-  const thread = useReplyThread(heypoint?.id, list !== "undiscovered", hp.nameFor);
+  // Replies open once the recipient has collected it. A HeyPoint I sent is in "created" even
+  // before that, so check collected_at too (the database refuses replies until it's set).
+  const thread = useReplyThread(
+    heypoint?.id,
+    list !== "undiscovered" && !!heypoint?.collected_at,
+    hp.nameFor,
+    sentByMe ? "You can reply once they've collected it" : undefined,
+  );
 
   // Close first so the card doesn't flash "gone" when the store drops it; show any error after.
   const run = (action: () => Promise<void>) => {
