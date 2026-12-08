@@ -3,10 +3,7 @@
     "name": "HeyPoint",
     "slug": "heypoint",
     "version": "1.0.0",
-    "platforms": [
-      "ios",
-      "android"
-    ],
+    "platforms": ["ios", "android"],
     "scheme": "cs147l-26au-heypoint",
     "icon": "./assets/icon.png",
     "ios": {
@@ -16,7 +13,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#00BAD1"
       },
       "package": "edu.stanford.cs147l.au2026.heypoint"
     },
@@ -28,7 +25,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#00BAD1"
         }
       ],
       "expo-status-bar"
