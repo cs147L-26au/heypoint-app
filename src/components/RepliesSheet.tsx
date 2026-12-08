@@ -118,6 +118,7 @@ export function RepliesSheet({ thread, askDelete }: Props) {
           <View style={styles.input}>
             <ReplyInput
               enabled={thread.collected}
+              disabledHint={thread.disabledHint}
               replyingTo={thread.replyingTo?.name}
               onCancelReplyingTo={thread.cancelReplyingTo}
               onSend={thread.sendReply}

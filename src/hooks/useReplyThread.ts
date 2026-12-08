@@ -17,6 +17,8 @@ export function useReplyThread(
   /** Replying opens only after the recipient has collected the HeyPoint. */
   collected: boolean,
   nameFor: (userId: string) => string,
+  /** Shown in place of the reply field while replying is still closed. */
+  disabledHint?: string,
 ) {
   const { threads, count, send, remove, userId } = useReplies(heypointId);
   const [open, setOpen] = useState(false);
@@ -78,6 +80,7 @@ export function useReplyThread(
     count,
     userId,
     collected,
+    disabledHint: collected ? undefined : disabledHint,
     nameFor,
     open,
     openTab,

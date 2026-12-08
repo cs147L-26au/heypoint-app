@@ -7,6 +7,8 @@ import { colors, radius, spacing, textStyles } from "../theme";
 type Props = {
   /** False until the HeyPoint is collected: the pill is dimmed and ignores taps. */
   enabled: boolean;
+  /** Placeholder while disabled; defaults to "Collect it first". */
+  disabledHint?: string;
   /** Name of the person being answered, shown above the pill with an X to cancel. */
   replyingTo?: string;
   onCancelReplyingTo?: () => void;
@@ -18,7 +20,7 @@ type Props = {
 };
 
 // Figma: "Reply:" pill on the view card (99:4905, 605:7626), with a send arrow on the right.
-export function ReplyInput({ enabled, replyingTo, onCancelReplyingTo, onSend, focusNext, onFocused }: Props) {
+export function ReplyInput({ enabled, disabledHint, replyingTo, onCancelReplyingTo, onSend, focusNext, onFocused }: Props) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const canSend = enabled && !sending && text.trim().length > 0;
@@ -74,7 +76,7 @@ export function ReplyInput({ enabled, replyingTo, onCancelReplyingTo, onSend, fo
           editable={enabled && !sending}
           onSubmitEditing={send}
           maxLength={500}
-          placeholder={enabled ? "" : "Collect it first"}
+          placeholder={enabled ? "" : (disabledHint ?? "Collect it first")}
           placeholderTextColor={colors.textMuted}
           returnKeyType="send"
           style={styles.input}
